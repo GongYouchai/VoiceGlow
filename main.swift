@@ -1,0 +1,624 @@
+import AVFoundation
+import ApplicationServices
+import Cocoa
+import CoreAudio
+import ServiceManagement
+
+func readProperty<T>(_ id: AudioObjectID, _ key: AudioObjectPropertySelector, _ result: inout T)
+  -> Bool
+{
+  var addr = AudioObjectPropertyAddress(
+    mSelector: key, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
+  var size = UInt32(MemoryLayout<T>.size)
+  return withUnsafeMutablePointer(to: &result) {
+    AudioObjectGetPropertyData(id, &addr, 0, nil, &size, $0) == 0
+  }
+}
+func listening() -> Bool {
+  var addr = AudioObjectPropertyAddress(
+    mSelector: kAudioHardwarePropertyProcessObjectList, mScope: kAudioObjectPropertyScopeGlobal,
+    mElement: 0)
+  var size: UInt32 = 0
+  guard AudioObjectGetPropertyDataSize(1, &addr, 0, nil, &size) == 0, size > 0 else { return false }
+  var ids = [UInt32](repeating: 0, count: Int(size) / 4)
+  guard AudioObjectGetPropertyData(1, &addr, 0, nil, &size, &ids) == 0 else { return false }
+  for id in ids {
+    // Ignore our optional volume meter so it cannot keep the overlay alive.
+    var pid: pid_t = 0
+    guard readProperty(id, kAudioProcessPropertyPID, &pid),
+      pid != ProcessInfo.processInfo.processIdentifier
+    else { continue }
+    var active: UInt32 = 0
+    _ = readProperty(id, kAudioProcessPropertyIsRunningInput, &active)
+    if CommandLine.arguments.contains("--check") { if active != 0 { print("Input PID", pid) } }
+    if active != 0 { return true }
+  }
+  return false
+}
+if CommandLine.arguments.contains("--check") {
+  print(listening())
+  exit(0)
+}
+private var enabledPID: pid_t = -1
+struct FocusInfo {
+  var field: CGRect?
+  var window: CGRect?
+}
+func caret(
+  _ top: CGFloat, _ info: inout FocusInfo,
+  front: NSRunningApplication? = NSWorkspace.shared.frontmostApplication
+) -> CGRect? {
+  guard AXIsProcessTrusted(), let front,
+    front.processIdentifier != ProcessInfo.processInfo.processIdentifier
+  else { return nil }
+  let pid = front.processIdentifier
+  let app = AXUIElementCreateApplication(pid)
+  AXUIElementSetMessagingTimeout(app, 0.1)
+  if enabledPID != pid {
+    enabledPID = pid
+    if front.bundleURL.map({
+      FileManager.default.fileExists(
+        atPath: $0.appendingPathComponent("Contents/Frameworks/Electron Framework.framework").path)
+    }) == true || front.bundleIdentifier?.contains("Chrome") == true {
+      AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+    }
+  }
+  func attr(_ el: AXUIElement, _ key: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    return AXUIElementCopyAttributeValue(el, key as CFString, &value) == .success ? value : nil
+  }
+  func element(_ obj: CFTypeRef?) -> AXUIElement? {
+    guard let obj, CFGetTypeID(obj) == AXUIElementGetTypeID() else { return nil }
+    return (obj as! AXUIElement)
+  }
+  func frameOf(_ el: AXUIElement) -> CGRect? {
+    var p = CGPoint.zero
+    var size = CGSize.zero
+    guard let a = attr(el, "AXPosition"), let b = attr(el, "AXSize"),
+      CFGetTypeID(a) == AXValueGetTypeID(), CFGetTypeID(b) == AXValueGetTypeID(),
+      AXValueGetValue(a as! AXValue, .cgPoint, &p), AXValueGetValue(b as! AXValue, .cgSize, &size),
+      size.width > 1, size.height > 1
+    else { return nil }
+    return CGRect(x: p.x, y: top - p.y - size.height, width: size.width, height: size.height)
+  }
+  if let w = element(attr(app, "AXFocusedWindow")) { info.window = frameOf(w) }
+  guard
+    var field = element(attr(app, "AXFocusedUIElement"))
+      ?? element(attr(AXUIElementCreateSystemWide(), "AXFocusedUIElement"))
+  else { return nil }
+  for depth in 0..<5 {
+    AXUIElementSetMessagingTimeout(field, 0.07)
+    if attr(field, "AXSubrole") as? String == "AXSecureTextField" { return nil }
+    let role = attr(field, "AXRole") as? String ?? ""
+    let input =
+      ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(role)
+      || (attr(field, "AXEditable") as? Bool) == true
+    if input && info.field == nil { info.field = frameOf(field) }
+    if depth > 0 && !input && role != "AXWebArea" { break }
+    func bounds(_ key: String, _ param: CFTypeRef) -> CGRect? {
+      var value: CFTypeRef?
+      var r = CGRect.zero
+      guard
+        AXUIElementCopyParameterizedAttributeValue(field, key as CFString, param, &value)
+          == .success, let value, CFGetTypeID(value) == AXValueGetTypeID(),
+        AXValueGetValue(value as! AXValue, .cgRect, &r), r.height > 0, r.height < 200, r.width >= 0,
+        r.width < 60
+      else { return nil }
+      return CGRect(x: r.minX, y: top - r.maxY, width: r.width, height: r.height)
+    }
+    var range = CFRange()
+    var offset: Int?
+    if let sel = attr(field, "AXSelectedTextRange"), CFGetTypeID(sel) == AXValueGetTypeID(),
+      AXValueGetValue(sel as! AXValue, .cfRange, &range), range.location >= 0,
+      range.location < 100_000_000, range.length >= 0, range.length < 100_000_000
+    {
+      if info.field == nil && role != "AXWebArea" { info.field = frameOf(field) }
+      offset = range.location + range.length
+      if range.length == 0, let rect = bounds("AXBoundsForRange", sel) { return rect }
+    }
+    if let marker = attr(field, "AXSelectedTextMarkerRange"),
+      let rect = bounds("AXBoundsForTextMarkerRange", marker), rect.width < 5
+    {
+      return rect
+    }
+    if let n = offset {
+      if range.length > 0 {
+        var end = CFRange(location: n, length: 0)
+        if let arg = AXValueCreate(.cfRange, &end), let rect = bounds("AXBoundsForRange", arg) {
+          return rect
+        }
+      }
+
+      for i in [n, n - 1] where i >= 0 {
+        var one = CFRange(location: i, length: 1)
+        if let arg = AXValueCreate(.cfRange, &one), let r = bounds("AXBoundsForRange", arg) {
+          return CGRect(x: i == n ? r.minX : r.maxX, y: r.minY, width: 0, height: r.height)
+        }
+      }
+    }
+    guard let parent = element(attr(field, "AXParent")) else { break }
+    field = parent
+  }
+  return nil
+}
+final class Border: NSPanel {
+  let timerLabel = CATextLayer()
+  let pill = CALayer()
+  let dot = CALayer()
+  var lastMove = Date.distantPast
+  func follow(_ target: CGRect?, demo: Bool, seconds: Int, source: String) {
+    guard pill.superlayer != nil else { return }
+    let b = frame
+    var p = CGPoint(x: b.width / 2, y: b.height - 67)
+    if let t = target {
+      let above = t.maxY - b.minY + (t.width > 60 ? 32 : 60)
+      p.x = min(b.width - 108, max(108, t.midX - b.minX))
+      p.y = above > b.height - 55 ? t.minY - b.minY - (t.width > 60 ? 32 : 60) : above
+      p.y = max(34, min(b.height - 54, p.y))
+    }
+    let fresh = pill.position == .zero
+    let moved = hypot(pill.position.x - p.x, pill.position.y - p.y) > 1
+    if moved && !fresh { lastMove = Date() }
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    if fresh || moved {
+      if !fresh && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        let a = CABasicAnimation(keyPath: "position")
+        a.fromValue = pill.presentation()?.position ?? pill.position
+        a.toValue = p
+        a.duration = 0.13
+        pill.add(a, forKey: "follow")
+      }
+      pill.position = p
+    }
+    pill.opacity = Date().timeIntervalSince(lastMove) < 0.2 ? 0.62 : 1
+    dot.backgroundColor = (demo ? NSColor.orange : NSColor.systemGreen).cgColor
+    timerLabel.string = String(
+      format: (demo ? "预览" : "拾音") + source + " %02d:%02d", seconds / 60, seconds % 60)
+    CATransaction.commit()
+  }
+  var style = -2
+  init(_ rect: NSRect) {
+    super.init(
+      contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+      defer: false)
+    isOpaque = false
+    backgroundColor = .clear
+    hasShadow = false
+    ignoresMouseEvents = true
+    hidesOnDeactivate = false
+    level = .screenSaver
+    collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+    contentView?.wantsLayer = true
+  }
+  func paint(_ mode: Int, island: Bool, demo: Bool, level: CGFloat) {
+    if mode == 8, style == 8, let layer = contentView?.layer?.sublayers?.first {
+      layer.opacity = Float(0.28 + level * 0.72)
+      layer.mask?.sublayers?.forEach { ($0 as? CAShapeLayer)?.lineWidth = 5 + level * 24 }
+    }
+    guard mode != style, let view = contentView, let root = view.layer else { return }
+    style = mode
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    defer { CATransaction.commit() }
+    let start = style == mode && root.sublayers?.isEmpty != false
+    pill.removeFromSuperlayer()
+    root.sublayers = nil
+    let b = view.bounds
+    let path = CGPath(rect: b.insetBy(dx: 3, dy: 3), transform: nil)
+    func stroke(_ width: CGFloat, _ color: NSColor) -> CAShapeLayer {
+      let s = CAShapeLayer()
+      s.path = path
+      s.fillColor = nil
+      s.strokeColor = color.cgColor
+      s.lineWidth = width
+      s.lineJoin = .miter
+      return s
+    }
+    let g = CAGradientLayer()
+    g.frame = b
+    g.type = .conic
+    g.startPoint = CGPoint(x: 0.5, y: 0.5)
+    g.endPoint = CGPoint(x: 0.5, y: 1)
+    let colors = [
+      NSColor.cyan, .systemBlue, .systemPurple, .systemPink, .systemOrange, .yellow, .systemGreen,
+      .cyan,
+    ].map { $0.cgColor }
+    g.colors = colors
+    let mask = CALayer()
+    mask.frame = b
+    for (w, a) in [(38, 0.07), (26, 0.13), (16, 0.28), (7, 1.0)] {
+      mask.addSublayer(stroke(CGFloat(w), NSColor.white.withAlphaComponent(a)))
+    }
+    g.mask = mask
+    root.addSublayer(g)
+    func dash(
+      _ fraction: Double, _ offset: Double, _ speed: Double, _ color: NSColor, _ width: CGFloat
+    ) {
+      let length = Double((b.width + b.height - 12) * 2)
+      let line = stroke(width, color)
+      line.lineDashPattern = [
+        NSNumber(value: length * fraction), NSNumber(value: length * (1 - fraction)),
+      ]
+      root.addSublayer(line)
+      let anim = CABasicAnimation(keyPath: "lineDashPhase")
+      anim.fromValue = length * offset
+      anim.toValue = length * (offset + (speed > 0 ? -1 : 1))
+      anim.duration = abs(speed)
+      anim.repeatCount = .infinity
+      line.add(anim, forKey: "orbit")
+    }
+    func wave(_ repeatWave: Bool) {
+      for sign in [-1.0, 1.0] {
+        let p = CGMutablePath()
+        p.move(to: CGPoint(x: b.midX, y: 4))
+        let x = sign < 0 ? 4 : b.width - 4
+        p.addLine(to: CGPoint(x: x, y: 4))
+        p.addLine(to: CGPoint(x: x, y: b.height - 4))
+        p.addLine(to: CGPoint(x: b.midX, y: b.height - 4))
+        let line = stroke(9, .cyan)
+        line.path = p
+        root.addSublayer(line)
+        let a = CAKeyframeAnimation(keyPath: "strokeEnd")
+        a.values = [0, 1, 1]
+        let z = CAKeyframeAnimation(keyPath: "strokeStart")
+        z.values = [0, 0, 1]
+        let group = CAAnimationGroup()
+        group.animations = [a, z]
+        group.duration = repeatWave ? 2 : 0.88
+        group.repeatCount = repeatWave ? .infinity : 1
+        line.strokeStart = 1
+        line.add(group, forKey: "surge")
+      }
+    }
+    if start && mode != 5 { wave(false) }
+    if island && mode >= 0 {
+      pill.sublayers = nil
+      pill.bounds = CGRect(x: 0, y: 0, width: 188, height: 40)
+      pill.position = .zero
+      pill.backgroundColor = NSColor.black.cgColor
+      pill.cornerRadius = 20
+      root.addSublayer(pill)
+      dot.frame = CGRect(x: 16, y: 16, width: 8, height: 8)
+      dot.cornerRadius = 4
+      dot.backgroundColor = (demo ? NSColor.orange : NSColor.systemGreen).cgColor
+      pill.addSublayer(dot)
+      for i in 0..<7 {
+        let bar = CALayer()
+        bar.frame = CGRect(x: 136 + i * 5, y: 10, width: 3, height: 20)
+        bar.backgroundColor = NSColor.cyan.cgColor
+        bar.cornerRadius = 1.5
+        let a = CABasicAnimation(keyPath: "transform.scale.y")
+        a.fromValue = 0.2
+        a.toValue = 1
+        a.duration = 0.23 + Double(i % 3) * 0.09
+        a.timeOffset = Double(i) * 0.12
+        a.autoreverses = true
+        a.repeatCount = .infinity
+        bar.add(a, forKey: "wave")
+        pill.addSublayer(bar)
+      }
+      timerLabel.foregroundColor = NSColor.white.cgColor
+      timerLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+      timerLabel.fontSize = 13
+      timerLabel.contentsScale = backingScaleFactor
+      timerLabel.frame = CGRect(x: 34, y: 10, width: 101, height: 20)
+      pill.addSublayer(timerLabel)
+    }
+    if mode < 0 {
+      g.opacity = 0.55
+      return
+    }
+    if mode == 0 {
+      let anim = CABasicAnimation(keyPath: "opacity")
+      anim.fromValue = 0.22
+      anim.toValue = 1
+      anim.duration = 0.68
+      anim.autoreverses = true
+      anim.repeatCount = .infinity
+      g.add(anim, forKey: "pulse")
+    } else if mode == 1 {
+      let step = (b.width + b.height - 12) / 6
+      for i in 0...4 {
+        let s = stroke(7 + CGFloat(i), NSColor.white.withAlphaComponent(1 - Double(i) * 0.19))
+        s.lineDashPattern = [
+          NSNumber(value: Double(step * 0.12)), NSNumber(value: Double(step * 0.88)),
+        ]
+        s.shadowColor = NSColor.cyan.cgColor
+        s.shadowOpacity = 0.9
+        s.shadowRadius = 6
+        s.shadowOffset = .zero
+        root.addSublayer(s)
+        let a = CABasicAnimation(keyPath: "lineDashPhase")
+        let offset = step * CGFloat(i) * 0.055
+        a.fromValue = offset
+        a.toValue = offset - step
+        a.duration = 0.85
+        a.repeatCount = .infinity
+        s.add(a, forKey: "chase")
+      }
+    } else if mode == 3 {
+      g.opacity = 0.62
+      for i in (0..<16).reversed() {
+        let t = Double(i) / 16
+        dash(
+          0.014, 0.013 * Double(i), 3.1,
+          NSColor(calibratedRed: 1 - t, green: 1, blue: 1, alpha: 1 - t), 13 - 8 * t)
+      }
+    } else if mode == 5 {
+      wave(true)
+    } else if mode == 6 {
+      dash(0.11, 0, 3, .cyan, 12)
+      dash(0.11, 0.5, -3, .systemPink, 12)
+    } else if mode == 7 {
+      g.colors = [NSColor.systemGreen.cgColor, NSColor.systemGreen.cgColor]
+    } else if mode == 8 {
+      g.opacity = 0.6
+    } else if mode == 9 {
+      dash(0.045, 0, 1.65, .white, 16)
+    } else {
+      let colors =
+        mode == 4
+        ? [
+          NSColor.systemIndigo, .cyan, .systemTeal, .systemBlue, .systemPurple, .systemIndigo,
+          .cyan, .systemIndigo,
+        ].map { $0.cgColor } : colors
+      if mode == 4 { mask.sublayers?.forEach { ($0 as? CAShapeLayer)?.lineWidth *= 2 } }
+      let a = CAKeyframeAnimation(keyPath: "colors")
+      a.values = (0...7).map { i -> [CGColor] in (0...7).map { colors[($0 + i) % 7] } }
+      a.duration = mode == 4 ? 6 : 3
+      a.repeatCount = .infinity
+      g.add(a, forKey: "rainbow")
+    }
+  }
+}
+final class Glow: NSObject, NSApplicationDelegate {
+  let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+  let win = NSWindow(
+    contentRect: NSMakeRect(0, 0, 430, 336), styleMask: [.titled, .closable, .miniaturizable],
+    backing: .buffered, defer: false)
+  let position = NSSegmentedControl(
+    labels: ["智能", "鼠标", "顶部", "三级定位"], trackingMode: .selectOne, target: nil, action: nil)
+  let hint = NSTextField(labelWithString: "")
+  let permission = NSButton(title: "开启辅助功能…", target: nil, action: nil)
+  @objc func authorize() {
+    NSWorkspace.shared.open(
+      URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+  }
+  let effects = NSPopUpButton(frame: .zero, pullsDown: false)
+  let island = NSButton(checkboxWithTitle: "显示灵动岛", target: nil, action: nil)
+  var began = Date()
+  var lastOn = false
+  var meter: AVAudioRecorder?
+  func amplitude(_ demo: Bool) -> CGFloat {
+    if demo { return 0.5 + 0.5 * sin(Date().timeIntervalSince1970 * 9) }
+    guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { return 0 }
+    if meter == nil {
+      meter = try? AVAudioRecorder(
+        url: URL(fileURLWithPath: "/dev/null"),
+        settings: [
+          AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16000, AVNumberOfChannelsKey: 1,
+          AVLinearPCMBitDepthKey: 16,
+        ])
+      meter?.isMeteringEnabled = true
+      meter?.record()
+    }
+    meter?.updateMeters()
+    return CGFloat(min(1, max(0, ((meter?.averagePower(forChannel: 0) ?? -60) + 55) / 45)))
+  }
+  let scope = NSSegmentedControl(
+    labels: ["仅主屏幕", "所有屏幕"], trackingMode: .selectOne, target: nil, action: nil)
+  let defaults = UserDefaults.standard
+  var borders = [Border]()
+  var until = Date.distantPast
+  let login = NSButton(checkboxWithTitle: "登录时启动", target: nil, action: nil)
+  let status = NSTextField(labelWithString: "")
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    for other in NSRunningApplication.runningApplications(
+      withBundleIdentifier: "com.github.gongyouchai.VoiceFlow")
+    where other.processIdentifier != ProcessInfo.processInfo.processIdentifier
+      && other.bundleURL?.lastPathComponent == "VoiceFlow.app"
+    { other.terminate() }
+    item.button?.image = NSImage(
+      systemSymbolName: "waveform.circle", accessibilityDescription: "VoiceFlow")
+    let menu = NSMenu()
+    menu.addItem(withTitle: "光效设置…", action: #selector(show), keyEquivalent: ",").target = self
+    menu.addItem(withTitle: "预览 10 秒", action: #selector(preview), keyEquivalent: "").target = self
+    menu.addItem(.separator())
+    menu.addItem(
+      withTitle: "退出 VoiceFlow", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    item.menu = menu
+    win.title = "VoiceFlow"
+    win.isReleasedWhenClosed = false
+    win.center()
+    defaults.register(defaults: ["effect": 1, "scope": 1])
+    func put(_ v: NSView, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
+      v.frame = NSMakeRect(x, y, w, h)
+      win.contentView?.addSubview(v)
+    }
+    if !defaults.bool(forKey: "v3") {
+      defaults.set(3, forKey: "effect")
+      defaults.set(true, forKey: "v3")
+    }
+    effects.addItems(withTitles: [
+      "呼吸灯", "跑马灯", "彩虹", "流星", "极光", "能量波", "双向追逐", "霓虹常亮", "声波律动（需麦克风权限）", "扫描光",
+    ])
+    effects.selectItem(at: defaults.integer(forKey: "effect"))
+    scope.selectedSegment = defaults.integer(forKey: "scope")
+    scope.segmentDistribution = .fillEqually
+    island.state = defaults.bool(forKey: "hideIsland") ? .off : .on
+    position.selectedSegment = defaults.object(forKey: "tierPosition") as? Int ?? 3
+    position.segmentDistribution = .fillEqually
+    put(position, 108, 182, 298, 32)
+    put(NSTextField(labelWithString: "岛的位置"), 26, 186, 80, 22)
+    permission.frame = NSMakeRect(258, 139, 149, 30)
+    permission.target = self
+    permission.action = #selector(authorize)
+    win.contentView?.addSubview(permission)
+    for c in [effects as NSControl, scope, island, position] {
+      c.target = self
+      c.action = #selector(change)
+    }
+    put(NSTextField(labelWithString: "焦点光效"), 26, 280, 80, 22)
+    put(effects, 108, 276, 298, 32)
+    put(NSTextField(labelWithString: "显示范围"), 26, 232, 80, 22)
+    put(scope, 108, 228, 298, 32)
+    put(island, 225, 80, 170, 26)
+    hint.font = .systemFont(ofSize: 12)
+    hint.textColor = .secondaryLabelColor
+    put(hint, 26, 142, 230, 22)
+    probe.frame = permission.frame
+    probe.target = self
+    probe.action = #selector(testFocus)
+    win.contentView?.addSubview(probe)
+    results.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
+    put(results, 26, 112, 390, 20)
+    login.target = self
+    login.action = #selector(toggle)
+    put(login, 24, 80, 170, 26)
+    status.textColor = .secondaryLabelColor
+    put(status, 26, 26, 235, 22)
+    put(NSButton(title: "预览 10 秒", target: self, action: #selector(preview)), 274, 19, 134, 36)
+    let timer = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.tick() }
+    RunLoop.main.add(timer, forMode: .common)
+    if NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword: keyAEPropData)?
+      .enumCodeValue != keyAELaunchedAsLogInItem
+    {
+      show()
+    }
+  }
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
+  {
+    show()
+    return true
+  }
+  @objc func show() {
+    updateLogin()
+    NSApp.activate(ignoringOtherApps: true)
+    win.makeKeyAndOrderFront(nil)
+  }
+  @objc func change() {
+    defaults.set(position.selectedSegment, forKey: "tierPosition")
+    defaults.set(effects.indexOfSelectedItem, forKey: "effect")
+    defaults.set(island.state == .off, forKey: "hideIsland")
+    if effects.indexOfSelectedItem == 8
+      && AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined
+    {
+      AVCaptureDevice.requestAccess(for: .audio) { _ in }
+    }
+    borders.forEach { $0.style = -2 }
+    defaults.set(scope.selectedSegment, forKey: "scope")
+    preview()
+  }
+  @objc func preview() {
+    until = Date().addingTimeInterval(10)
+    tick()
+  }
+  func updateLogin() { login.state = SMAppService.mainApp.status == .enabled ? .on : .off }
+  @objc func toggle() {
+    do {
+      if SMAppService.mainApp.status == .enabled {
+        try SMAppService.mainApp.unregister()
+      } else {
+        try SMAppService.mainApp.register()
+      }
+    } catch { NSAlert(error: error).runModal() }
+    updateLogin()
+    if SMAppService.mainApp.status == .requiresApproval {
+      SMAppService.openSystemSettingsLoginItems()
+    }
+  }
+  let probe = NSButton(title: "测试定位", target: nil, action: nil)
+  let results = NSTextField(labelWithString: "")
+  var testing = Date.distantPast
+  @objc func testFocus() {
+    testing = Date().addingTimeInterval(120)
+    results.stringValue = "请将光标移到微信或 Chrome"
+  }
+  func inspect(_ top: CGFloat) {
+    guard Date() < testing else { return }
+    var lines = [String]()
+    for (id, name) in [("com.tencent.xinWeChat", "微信"), ("com.google.Chrome", "Chrome")] {
+      guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first
+      else { continue }
+      var info = FocusInfo()
+      let rect = caret(top, &info, front: app)
+      let value =
+        rect.map { "字 " + String(Int($0.midX)) + "," + String(Int($0.midY)) }
+        ?? (info.field != nil ? "框" : "顶")
+      lines.append(name + " " + value)
+    }
+    results.stringValue = lines.joined(separator: "    ")
+  }
+
+  func tick() {
+    let screens = NSScreen.screens
+    let demo = Date() < until
+    let on = demo || listening()
+    if on && !lastOn { began = Date() }
+    lastOn = on
+    let useMeter = on && effects.indexOfSelectedItem == 8
+    if !useMeter || demo {
+      meter?.stop()
+      meter = nil
+    }
+    let power = useMeter ? amplitude(demo) : 0
+    let label = "\(screens.count) 块屏幕  ·  " + (demo ? "正在预览" : on ? "麦克风使用中" : "等待麦克风启用")
+    if status.stringValue != label { status.stringValue = label }
+    let frames =
+      on ? screens.prefix(scope.selectedSegment == 0 ? 1 : screens.count).map { $0.frame } : []
+    if borders.map({ $0.frame }) != frames {
+      borders.forEach { $0.orderOut(nil) }
+      borders = frames.map { Border($0) }
+    }
+    let strict = position.selectedSegment == 3
+    let smart = (strict || position.selectedSegment == 0) && island.state == .on
+    let trusted = AXIsProcessTrusted()
+    permission.isHidden = !smart || trusted
+    let note =
+      smart
+      ? (trusted ? "已授权 · 优先跟随输入光标" : (strict ? "未授权 · 暂时固定在顶部" : "未授权 · 当前跟随鼠标"))
+      : (island.state == .off ? "灵动岛已关闭" : position.selectedSegment == 1 ? "灵动岛跟随鼠标" : "灵动岛固定在屏幕顶部")
+    if hint.stringValue != note { hint.stringValue = note }
+    position.isEnabled = island.state == .on
+    probe.isHidden = !trusted
+    if trusted, let screen = screens.first { inspect(screen.frame.maxY) }
+    guard on, let primary = frames.first else { return }
+    let mouse = NSEvent.mouseLocation
+    var info = FocusInfo()
+    let candidate = smart ? caret(primary.maxY, &info) : nil
+    func visible(_ r: CGRect) -> Bool {
+      frames.contains { $0.contains(CGPoint(x: r.midX, y: r.midY)) }
+    }
+    let exact = candidate.flatMap { visible($0) ? $0 : nil }
+    let field = info.field.flatMap { visible($0) ? $0 : nil }
+    let active = frames.max { a, b in
+      func area(_ f: CGRect) -> CGFloat {
+        let r = f.intersection(info.window ?? .zero)
+        return r.isNull ? 0 : r.width * r.height
+      }
+      return area(a) < area(b)
+    }
+    let fallback =
+      info.window != nil ? (active ?? primary) : frames.first { $0.contains(mouse) } ?? primary
+    let chosen = exact ?? field
+    let mouseMode = position.selectedSegment == 1 || (!strict && smart && chosen == nil)
+    let target = mouseMode ? CGRect(origin: mouse, size: .zero) : smart ? chosen : nil
+    let point =
+      target.map { CGPoint(x: $0.midX, y: $0.midY) } ?? CGPoint(x: fallback.midX, y: fallback.midY)
+    let source = exact != nil ? "｜字" : field != nil ? "｜框" : mouseMode ? "" : "｜顶"
+    for panel in borders {
+      panel.paint(
+        borders.count == 1 || panel.frame.contains(point) ? effects.indexOfSelectedItem : -1,
+        island: island.state == .on, demo: demo, level: power)
+      panel.follow(
+        panel.frame.contains(point) ? target : nil, demo: demo,
+        seconds: max(0, Int(Date().timeIntervalSince(began))), source: source)
+      if !panel.isVisible { panel.orderFrontRegardless() }
+    }
+  }
+}
+let app = NSApplication.shared
+let glow = Glow()
+app.delegate = glow
+app.run()
