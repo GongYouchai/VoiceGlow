@@ -2,7 +2,17 @@
 
 [Chinese](README.md) · English
 
-A glowing screen border and a floating timer show when a selected dictation app is listening. Both disappear when another app starts using the microphone.
+**The animated border shows which display you’re typing on. The timer beside the text cursor shows how long you’ve been speaking.** Both disappear when your selected dictation app stops listening.
+
+## One animated border across multiple displays
+
+Write on the left display while reading on the right. The left border animates while the right stays softly lit and still. Click into a chat field on the right and the animation moves there. Even when a window spans two displays, the animation follows the text cursor whenever the app reports its position.
+
+## A floating timer that follows the text cursor
+
+The timer stays close to where your words appear. It follows you to a new line, back to an earlier paragraph, or across to another display. Near the top edge, it shifts below the cursor so you can keep reading while checking the recording time.
+
+**To try both features**, [enable Accessibility](#verify-accessibility-access), select all displays in effect settings, turn on the floating timer and choose three-level tracking. If an app doesn’t report the cursor position, the timer follows the input field or falls back to the top of the screen.
 
 ![Illustration of the rainbow border and timer above the caret](preview.en.svg)
 
