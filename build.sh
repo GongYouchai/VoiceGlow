@@ -9,13 +9,15 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>com.github.gongyouchai.VoiceFlow</string>
 <key>CFBundleExecutable</key><string>VoiceFlow</string>
 <key>CFBundleName</key><string>VoiceFlow</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.1</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>NSMicrophoneUsageDescription</key><string>声波律动仅在其他应用使用麦克风时测量音量，不保存音频。</string>
+<key>NSMicrophoneUsageDescription</key><string>声波律动仅在指定输入法使用麦克风时测量音量，不保存音频。</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
+mkdir -p "$app/Contents/Resources"
+cp LICENSE "$app/Contents/Resources/LICENSE"
 export CLANG_MODULE_CACHE_PATH="$PWD/build/cache"
 for arch in arm64 x86_64; do
   xcrun swiftc -target "$arch-apple-macos14.4" -O main.swift -o "build/$arch"

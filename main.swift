@@ -3,6 +3,7 @@ import ApplicationServices
 import Cocoa
 import CoreAudio
 import ServiceManagement
+import UniformTypeIdentifiers
 
 func readProperty<T>(_ id: AudioObjectID, _ key: AudioObjectPropertySelector, _ result: inout T)
   -> Bool
@@ -14,7 +15,41 @@ func readProperty<T>(_ id: AudioObjectID, _ key: AudioObjectPropertySelector, _ 
     AudioObjectGetPropertyData(id, &addr, 0, nil, &size, $0) == 0
   }
 }
-func listening() -> Bool {
+let presets = ["now.typeless.desktop": "Typeless", "com.tencent.inputmethod.wetype": "微信输入法"]
+let preferenceKey = "dictationAppsV1"
+func selectedApps() -> [String: String] {
+  UserDefaults.standard.dictionary(forKey: preferenceKey) as? [String: String] ?? presets
+}
+
+func matches(_ bundle: String, _ allowed: Set<String>) -> Bool {
+  guard !bundle.isEmpty else { return false }
+  return allowed.contains(bundle)
+    || allowed.contains { bundle.hasPrefix($0 + ".helper.") || bundle == $0 + ".helper" }
+}
+
+if CommandLine.arguments.contains("--test-rules") {
+  let ids = Set(presets.keys)
+  for id in [
+    "now.typeless.desktop", "now.typeless.desktop.helper.Renderer",
+    "com.tencent.inputmethod.wetype",
+  ] {
+    precondition(matches(id, ids))
+    precondition(!matches(id, []))
+  }
+  for id in [
+    "", "com.tencent.xinWeChat", "us.zoom.xos", "com.google.Chrome", "com.microsoft.teams2",
+    "com.obsproject.obs-studio", "now.typeless.desktop2", "com.tencent.inputmethod.wetypefake",
+    "com.github.gongyouchai.VoiceFlow",
+  ] {
+    precondition(!matches(id, ids))
+  }
+  precondition(matches("example.whisper", ["example.whisper"]))
+  print("PASS: dictation rules")
+  exit(0)
+}
+
+func listening(_ allowed: Set<String>) -> Bool {
+  guard !allowed.isEmpty else { return false }
   var addr = AudioObjectPropertyAddress(
     mSelector: kAudioHardwarePropertyProcessObjectList, mScope: kAudioObjectPropertyScopeGlobal,
     mElement: 0)
@@ -30,13 +65,21 @@ func listening() -> Bool {
     else { continue }
     var active: UInt32 = 0
     _ = readProperty(id, kAudioProcessPropertyIsRunningInput, &active)
-    if CommandLine.arguments.contains("--check") { if active != 0 { print("Input PID", pid) } }
-    if active != 0 { return true }
+    guard active != 0 else { continue }
+    var name: Unmanaged<CFString>?
+    let audioID =
+      readProperty(id, kAudioProcessPropertyBundleID, &name)
+      ? name?.takeRetainedValue() as String? : nil
+    let bundle =
+      audioID.flatMap { $0.isEmpty ? nil : $0 } ?? NSRunningApplication(processIdentifier: pid)?
+      .bundleIdentifier ?? ""
+    if CommandLine.arguments.contains("--check") { print("Input", bundle) }
+    if matches(bundle, allowed) { return true }
   }
   return false
 }
 if CommandLine.arguments.contains("--check") {
-  print(listening())
+  print(listening(Set(selectedApps().keys)))
   exit(0)
 }
 private var enabledPID: pid_t = -1
@@ -375,7 +418,7 @@ final class Border: NSPanel {
 final class Glow: NSObject, NSApplicationDelegate {
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   let win = NSWindow(
-    contentRect: NSMakeRect(0, 0, 430, 336), styleMask: [.titled, .closable, .miniaturizable],
+    contentRect: NSMakeRect(0, 0, 430, 384), styleMask: [.titled, .closable, .miniaturizable],
     backing: .buffered, defer: false)
   let position = NSSegmentedControl(
     labels: ["智能", "鼠标", "顶部", "三级定位"], trackingMode: .selectOne, target: nil, action: nil)
@@ -387,6 +430,52 @@ final class Glow: NSObject, NSApplicationDelegate {
   }
   let effects = NSPopUpButton(frame: .zero, pullsDown: false)
   let island = NSButton(checkboxWithTitle: "显示灵动岛", target: nil, action: nil)
+  var inputs = selectedApps()
+  lazy var allowed = Set(inputs.keys)
+  let picker = NSPopUpButton(frame: .zero, pullsDown: true)
+  func refreshPicker() {
+    picker.removeAllItems()
+    picker.addItem(
+      withTitle: inputs.isEmpty ? "未选择 · 自动提示已关闭" : inputs.values.sorted().joined(separator: "、"))
+    func entry(_ title: String, _ id: String) {
+      let item = NSMenuItem(title: title, action: #selector(toggleInput(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = id
+      item.toolTip = id
+      item.state = inputs[id] == nil ? .off : .on
+      picker.menu?.addItem(item)
+    }
+    for (id, title) in presets.sorted(by: { $0.value < $1.value }) { entry(title, id) }
+    for (id, title) in inputs.sorted(by: { $0.value < $1.value }) where presets[id] == nil {
+      entry("移除 " + title, id)
+    }
+    picker.menu?.addItem(.separator())
+    picker.menu?.addItem(withTitle: "添加听写应用…", action: #selector(addInput), keyEquivalent: "")
+      .target = self
+  }
+  func saveInputs() {
+    allowed = Set(inputs.keys)
+    defaults.set(inputs, forKey: preferenceKey)
+    until = .distantPast
+    refreshPicker()
+    tick()
+  }
+  @objc func toggleInput(_ sender: NSMenuItem) {
+    guard let id = sender.representedObject as? String else { return }
+    inputs[id] = inputs[id] == nil ? presets[id] : nil
+    saveInputs()
+  }
+  @objc func addInput() {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.applicationBundle]
+    panel.directoryURL = URL(fileURLWithPath: "/Applications")
+    panel.message = "仅选择独立听写工具。所选应用的所有麦克风活动都会触发提示。"
+    guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier,
+      !id.isEmpty
+    else { return }
+    inputs[id] = presets[id] ?? url.deletingPathExtension().lastPathComponent
+    saveInputs()
+  }
   var began = Date()
   var lastOn = false
   var meter: AVAudioRecorder?
@@ -449,6 +538,9 @@ final class Glow: NSObject, NSApplicationDelegate {
     island.state = defaults.bool(forKey: "hideIsland") ? .off : .on
     position.selectedSegment = defaults.object(forKey: "tierPosition") as? Int ?? 3
     position.segmentDistribution = .fillEqually
+    refreshPicker()
+    put(NSTextField(labelWithString: "指定输入法"), 26, 328, 82, 22)
+    put(picker, 108, 324, 298, 32)
     put(position, 108, 182, 298, 32)
     put(NSTextField(labelWithString: "岛的位置"), 26, 186, 80, 22)
     permission.frame = NSMakeRect(258, 139, 149, 30)
@@ -554,7 +646,7 @@ final class Glow: NSObject, NSApplicationDelegate {
   func tick() {
     let screens = NSScreen.screens
     let demo = Date() < until
-    let on = demo || listening()
+    let on = demo || listening(allowed)
     if on && !lastOn { began = Date() }
     lastOn = on
     let useMeter = on && effects.indexOfSelectedItem == 8
@@ -563,7 +655,7 @@ final class Glow: NSObject, NSApplicationDelegate {
       meter = nil
     }
     let power = useMeter ? amplitude(demo) : 0
-    let label = "\(screens.count) 块屏幕  ·  " + (demo ? "正在预览" : on ? "麦克风使用中" : "等待麦克风启用")
+    let label = "\(screens.count) 块屏幕  ·  " + (demo ? "正在预览" : on ? "指定输入法拾音中" : "等待指定输入法")
     if status.stringValue != label { status.stringValue = label }
     let frames =
       on ? screens.prefix(scope.selectedSegment == 0 ? 1 : screens.count).map { $0.frame } : []
