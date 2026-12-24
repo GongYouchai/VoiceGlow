@@ -6,6 +6,8 @@
 
 ## One animated border across multiple displays
 
+![Animated illustration of the cursor moving from a document to a chat and back. The light trail and timer follow it while the other border stays still.](dual-display.en.gif)
+
 Write on the left display while reading on the right. The left border animates while the right stays softly lit and still. Click into a chat field on the right and the animation moves there. Even when a window spans two displays, the animation follows the text cursor whenever the app reports its position.
 
 ## A floating timer that follows the text cursor
