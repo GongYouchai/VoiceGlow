@@ -18,11 +18,11 @@ The timer stays close to where your words appear. It follows you to a new line, 
 
 ![Illustration of the rainbow border and timer above the caret](preview.en.svg)
 
-## Download v1.4.1
+## Download v1.4.2
 
 macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
-[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/VoiceGlow-v1.4.1.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/VoiceGlow-v1.4.1.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/SHA256SUMS)
+[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/VoiceGlow-v1.4.2.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/VoiceGlow-v1.4.2.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/SHA256SUMS)
 
 1. If upgrading from VoiceFlow, disable launch at login in the old app and quit it. VoiceGlow imports effect and dictation preferences on first launch. Check launch at login and Accessibility again after upgrading. Open the DMG or extract the ZIP and drag VoiceGlow into Applications.
 2. Launch VoiceGlow. This build is ad-hoc signed and has no Apple notarization. If macOS blocks it, verify the source and checksum first. If you trust the build, use **Open Anyway** in System Settings → Privacy & Security. You can also build from source.
@@ -47,7 +47,7 @@ Open the first menu item (effect settings) and use the dictation app picker. Fre
 
 Whisper is a model. Select the client that runs it. The last picker item adds another standalone app. Clear all selections to disable automatic activation. Manual previews remain available.
 
-Every 120 ms VoiceGlow checks Core Audio. All active external inputs must belong to selected bundle IDs, their .helper processes or the Qianwen IME service. A concurrent call, browser or unknown input suppresses the overlay. Common calling apps are blocked even if selected.
+Every 120 ms VoiceGlow checks Core Audio. A selected app, its .helper process or the Qianwen IME service must be capturing audio. As of v1.4.2, concurrent macOS CoreSpeech input no longer interrupts Typeless. CoreSpeech alone never activates the border. A concurrent call, browser or unknown input suppresses the overlay. Common calling apps are blocked even if selected.
 
 Muted calls, listen-only meetings and meeting recordings inside a selected client cannot be distinguished reliably. Quit VoiceGlow for guaranteed silence throughout a meeting. Presets are based on bundle identifiers. Individual clients may use separate audio services and have not all been tested.
 
@@ -88,4 +88,4 @@ The first check tests matching rules. The second reports current input activity 
 
 ## Author and license
 
-Gong Youchai · v1.4.1 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.
+Gong Youchai · v1.4.2 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.

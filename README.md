@@ -18,11 +18,11 @@
 
 ![彩虹边框与光标上方的拾音计时灵动岛示意图](preview.svg)
 
-## 下载 v1.4.1
+## 下载 v1.4.2
 
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
-[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/VoiceGlow-v1.4.1.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/VoiceGlow-v1.4.1.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/SHA256SUMS)
+[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/VoiceGlow-v1.4.2.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/VoiceGlow-v1.4.2.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/SHA256SUMS)
 
 1. 打开 DMG 或解压 ZIP，将 VoiceGlow 拖入「应用程序」。从 VoiceFlow 升级时，先关闭旧版的登录启动并退出旧版。首次启动会迁移光效和输入法选择。请在新版中检查登录启动和辅助功能授权。
 2. 打开 VoiceGlow。此版本仅有本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核对来源和校验值，确认信任后在「系统设置 → 隐私与安全性」中选择「仍要打开」。也可从源码构建。
@@ -54,7 +54,7 @@
 - 独立客户端包括 Typeless、Wispr Flow、Superwhisper、Aqua Voice、Willow Voice、Monologue、VoiceInk、Handy、MacWhisper、Whispering、TypeWhisper、HyperWhisper、OpenSuperWhisper、BetterWispr、EnviousWispr、Buzz。
 - Whisper 是模型，VoiceGlow 匹配具体客户端。可通过「添加听写应用…」补充独立客户端。取消全部勾选可关闭自动提示，仍可手动预览。
 
-**通话与会议优先。** 每约 120 毫秒检查一次 Core Audio。只有全部正在拾音的外部进程都匹配所选应用、其 .helper 或千问输入法服务时才自动亮灯。微信、Zoom、Teams、浏览器或未知进程同时拾音都会让提示熄灭。常见通话应用即使误选也会被拦截。
+**通话与会议优先。** 每约 120 毫秒检查一次 Core Audio。选中的听写应用（包括其 .helper 或千问输入法服务）拾音时会自动亮灯。v1.4.2 修复了 macOS CoreSpeech 同时拾音导致 Typeless 光效闪灭的问题。CoreSpeech 单独运行不会亮灯。微信、Zoom、Teams、浏览器或未知进程同时拾音都会让提示熄灭。常见通话应用即使误选也会被拦截。
 
 这是进程判断，无法识别静音会议、仅收听、同一客户端内的会议录音或其他非听写用途。需要全程不显示时请先退出 VoiceGlow。名单按应用标识整理，未经逐款真机验证，单独的录音进程可能漏报。
 
@@ -95,4 +95,4 @@ open build/VoiceGlow.app
 
 ## 作者与许可
 
-龚有柴 · v1.4.1 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
+龚有柴 · v1.4.2 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。

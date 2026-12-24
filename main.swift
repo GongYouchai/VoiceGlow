@@ -80,7 +80,13 @@ func matches(_ bundle: String, _ allowed: Set<String>) -> Bool {
 }
 
 func shouldShow(_ sources: [String], _ allowed: Set<String>) -> Bool {
-  !sources.isEmpty && sources.allSatisfy { matches($0, allowed) }
+  // CoreSpeech may start alongside dictation. It cannot trigger the overlay by itself.
+  var foundDictation = false
+  for source in sources where source != "com.apple.CoreSpeech" {
+    guard matches(source, allowed) else { return false }
+    foundDictation = true
+  }
+  return foundDictation
 }
 
 if CommandLine.arguments.contains("--test-rules") {
@@ -114,27 +120,44 @@ if CommandLine.arguments.contains("--test-rules") {
     precondition(!shouldShow([id], [id]))
     precondition(!shouldShow([id + ".helper"], [id]))
   }
+  let speech = "com.apple.CoreSpeech"
+  let helper = "now.typeless.desktop.helper"
+  precondition(!shouldShow([speech, speech], [speech]))
+  precondition(!shouldShow([speech, helper], []))
+  precondition(shouldShow([helper, speech], ids))
+  precondition(shouldShow([speech, helper, speech], ids))
+  for other in blocked + ["com.tencent.xinWeChat", "com.tencent.meeting", "", "unknown.audio", speech + ".helper"] {
+    precondition(!shouldShow([speech, other], ids))
+    precondition(!shouldShow([speech, helper, other], ids))
+    precondition(!shouldShow([other, helper, speech], ids))
+  }
+  var samples: [[String]?] = [nil, [helper, speech], ["com.tencent.meeting", helper], nil, nil]
+  precondition(listening(ids) { samples.removeFirst() })
+  precondition(!listening(ids) { samples.removeFirst() })
+  precondition(samples.count == 2)
+  precondition(!listening(ids) { samples.removeFirst() })
+  precondition(samples.isEmpty)
+  print("PASS: CoreSpeech coexistence, call priority and snapshot retries")
   print("PASS: \(ids.count) presets, concurrent input and call exclusions")
   exit(0)
 }
 
-func listening(_ allowed: Set<String>) -> Bool {
-  guard !allowed.isEmpty else { return false }
+func activeSources() -> [String]? {
   var addr = AudioObjectPropertyAddress(
     mSelector: kAudioHardwarePropertyProcessObjectList, mScope: kAudioObjectPropertyScopeGlobal,
     mElement: 0)
   var size: UInt32 = 0
-  guard AudioObjectGetPropertyDataSize(1, &addr, 0, nil, &size) == 0, size > 0 else { return false }
+  guard AudioObjectGetPropertyDataSize(1, &addr, 0, nil, &size) == 0, size > 0 else { return nil }
   var ids = [UInt32](repeating: 0, count: Int(size) / 4)
-  guard AudioObjectGetPropertyData(1, &addr, 0, nil, &size, &ids) == 0 else { return false }
+  guard AudioObjectGetPropertyData(1, &addr, 0, nil, &size, &ids) == 0 else { return nil }
   var sources = [String]()
   for id in ids.prefix(Int(size) / 4) {
     // Ignore our optional volume meter so it cannot keep the overlay alive.
     var active: UInt32 = 0
-    guard readProperty(id, kAudioProcessPropertyIsRunningInput, &active) else { return false }
+    guard readProperty(id, kAudioProcessPropertyIsRunningInput, &active) else { return nil }
     guard active != 0 else { continue }
     var pid: pid_t = 0
-    guard readProperty(id, kAudioProcessPropertyPID, &pid) else { return false }
+    guard readProperty(id, kAudioProcessPropertyPID, &pid) else { return nil }
     if pid == ProcessInfo.processInfo.processIdentifier { continue }
     var name: Unmanaged<CFString>?
     let audioID =
@@ -143,8 +166,17 @@ func listening(_ allowed: Set<String>) -> Bool {
     let bundle =
       audioID.flatMap { $0.isEmpty ? nil : $0 } ?? NSRunningApplication(processIdentifier: pid)?
       .bundleIdentifier ?? ""
-    if CommandLine.arguments.contains("--check") { print("Input", bundle) }
     sources.append(bundle)
+  }
+  return sources
+}
+
+func listening(_ allowed: Set<String>, read: () -> [String]? = activeSources) -> Bool {
+  // Retry a failed snapshot once if Core Audio processes changed during enumeration.
+  // Never reuse a previous positive decision or retry a valid blocked result.
+  guard !allowed.isEmpty, let sources = read() ?? read() else { return false }
+  if CommandLine.arguments.contains("--check") {
+    for source in sources { print("Input", source) }
   }
   return shouldShow(sources, allowed)
 }

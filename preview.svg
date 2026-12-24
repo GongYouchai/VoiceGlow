@@ -9,7 +9,7 @@
 <use href="#frame" stroke-width="16" filter="url(#blur)"/><use href="#frame" stroke-width="4"/>
 <g font-family="system-ui,sans-serif" fill="#f3f7ff">
 <text x="70" y="77" font-size="22" font-weight="600">VoiceGlow</text>
-<text x="888" y="77" text-anchor="end" font-size="15" fill="#adbed6">macOS  /  1.4.1</text>
+<text x="888" y="77" text-anchor="end" font-size="15" fill="#adbed6">macOS  /  1.4.2</text>
 <rect x="152" y="202" width="656" height="88" rx="18" fill="#202e44" stroke="#53657b"/>
 <text x="184" y="256" font-size="25">今天的会议记录</text>
 <path d="M365 230v32" stroke="#47daff" stroke-width="3"/>
