@@ -6,15 +6,19 @@ A glowing screen border and a floating timer show when a selected dictation app 
 
 ![Illustration of the rainbow border and timer above the caret](preview.en.svg)
 
-## Download v1.2
+## Download v1.3
 
 macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
-[DMG](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/VoiceFlow-v1.2.dmg) · [ZIP](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/VoiceFlow-v1.2.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/SHA256SUMS)
+[DMG](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.3/VoiceFlow-v1.3.dmg) · [ZIP](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.3/VoiceFlow-v1.3.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.3/SHA256SUMS)
 
 1. Quit any previous copy of VoiceFlow or Typeless Glow. Open the DMG or extract the ZIP and drag VoiceFlow into Applications.
 2. Launch VoiceFlow. This build is ad-hoc signed and has no Apple notarization. If macOS blocks it, verify the source and checksum first. If you trust the build, use **Open Anyway** in System Settings → Privacy & Security. You can also build from source.
 3. Click the waveform in the menu bar and choose the preview command for a ten-second preview. Orange means preview and green means a selected app is capturing audio. Closing settings leaves VoiceFlow running.
+
+The settings header shows the Shiba Inu avatar and version. Hover over the waveform to see the version or choose About from its menu.
+
+**Accessibility is required for full caret and field tracking.** Use the button in the orange banner to open System Settings and enable VoiceFlow. The banner turns green when access is granted.
 
 ## Choose dictation apps
 
@@ -54,4 +58,4 @@ The first check tests matching rules. The second reports current input activity 
 
 ## Author and license
 
-Gong Youchai · v1.2 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceFlow/tree/v1.0) retains its original MIT license.
+Gong Youchai · v1.3 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceFlow/tree/v1.0) retains its original MIT license.

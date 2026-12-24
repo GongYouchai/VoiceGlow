@@ -472,10 +472,35 @@ final class Border: NSPanel {
 final class Glow: NSObject, NSApplicationDelegate {
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   let win = NSWindow(
-    contentRect: NSMakeRect(0, 0, 430, 384), styleMask: [.titled, .closable, .miniaturizable],
+    contentRect: NSMakeRect(0, 0, 430, 522), styleMask: [.titled, .closable, .miniaturizable],
     backing: .buffered, defer: false)
   let position = NSSegmentedControl(
     labels: ["智能", "鼠标", "顶部", "三级定位"], trackingMode: .selectOne, target: nil, action: nil)
+  private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
+  private let logo = Bundle.main.image(forResource: "Shiba")
+  private let accessTitle = NSTextField(labelWithString: "")
+  private let accessDetail = NSTextField(labelWithString: "")
+  private let accessBox = NSBox()
+  private var lastTrust: Bool?
+  private let accessMenu = NSMenuItem(title: "开启辅助功能…", action: #selector(authorize), keyEquivalent: "")
+  @objc func about() {
+    NSApp.activate(ignoringOtherApps: true)
+    var options: [NSApplication.AboutPanelOptionKey: Any] = [
+      .applicationName: "VoiceFlow", .applicationVersion: version,
+      .credits: NSAttributedString(string: "龚有柴 · Gong Youchai", attributes: [.foregroundColor: NSColor.labelColor])
+    ]
+    options[.applicationIcon] = logo
+    NSApp.orderFrontStandardAboutPanel(options: options)
+  }
+  private func updateAccess(_ trusted: Bool) {
+    guard lastTrust != trusted else { return }
+    lastTrust = trusted
+    accessMenu.isHidden = trusted
+    permission.isHidden = trusted
+    accessBox.fillColor = (trusted ? NSColor.systemGreen : .systemOrange).withAlphaComponent(0.13)
+    accessTitle.stringValue = trusted ? "✓  辅助功能已开启" : "⚠︎  完整功能需要开启辅助功能"
+    accessDetail.stringValue = trusted ? "可跟随文字光标和输入框" : "未开启时无法跟随光标和输入框"
+  }
   let hint = NSTextField(labelWithString: "")
   private var guide: NSWindow?
   @objc func showPermissions() {
@@ -610,15 +635,19 @@ final class Glow: NSObject, NSApplicationDelegate {
     { other.terminate() }
     item.button?.image = NSImage(
       systemSymbolName: "waveform.circle", accessibilityDescription: "VoiceFlow")
+    item.button?.toolTip = "VoiceFlow v\(version)"
     let menu = NSMenu()
     menu.addItem(withTitle: "光效设置…", action: #selector(show), keyEquivalent: ",").target = self
+    accessMenu.target = self
+    menu.addItem(accessMenu)
     menu.addItem(withTitle: "权限设置… / Permissions", action: #selector(showPermissions), keyEquivalent: "").target = self
     menu.addItem(withTitle: "预览 10 秒", action: #selector(preview), keyEquivalent: "").target = self
     menu.addItem(.separator())
+    menu.addItem(withTitle: "关于 VoiceFlow v\(version)…", action: #selector(about), keyEquivalent: "").target = self
     menu.addItem(
       withTitle: "退出 VoiceFlow", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     item.menu = menu
-    win.title = "VoiceFlow"
+    win.title = "VoiceFlow v\(version)"
     win.isReleasedWhenClosed = false
     win.center()
     defaults.register(defaults: ["effect": 1, "scope": 1])
@@ -626,6 +655,29 @@ final class Glow: NSObject, NSApplicationDelegate {
       v.frame = NSMakeRect(x, y, w, h)
       win.contentView?.addSubview(v)
     }
+    let avatar = NSImageView()
+    avatar.image = logo
+    avatar.imageScaling = .scaleProportionallyUpOrDown
+    avatar.wantsLayer = true
+    avatar.layer?.cornerRadius = 25
+    avatar.layer?.masksToBounds = true
+    put(avatar, 26, 452, 50, 50)
+    let brand = NSTextField(labelWithString: "VoiceFlow")
+    brand.font = .systemFont(ofSize: 22, weight: .bold)
+    put(brand, 87, 464, 124, 28)
+    let badge = NSTextField(labelWithString: "v\(version)")
+    badge.textColor = .secondaryLabelColor
+    badge.font = .monospacedDigitSystemFont(ofSize: 14, weight: .medium)
+    put(badge, 212, 466, 170, 21)
+    accessBox.boxType = .custom
+    accessBox.borderWidth = 0
+    accessBox.cornerRadius = 10
+    put(accessBox, 24, 372, 382, 64)
+    accessTitle.font = .boldSystemFont(ofSize: 14)
+    put(accessTitle, 36, 405, 227, 21)
+    accessDetail.font = .systemFont(ofSize: 12)
+    put(accessDetail, 36, 382, 227, 20)
+    updateAccess(AXIsProcessTrusted())
     if !defaults.bool(forKey: "v3") {
       defaults.set(3, forKey: "effect")
       defaults.set(true, forKey: "v3")
@@ -644,7 +696,8 @@ final class Glow: NSObject, NSApplicationDelegate {
     put(picker, 108, 324, 298, 32)
     put(position, 108, 182, 298, 32)
     put(NSTextField(labelWithString: "岛的位置"), 26, 186, 80, 22)
-    permission.frame = NSMakeRect(258, 139, 149, 30)
+    permission.frame = NSMakeRect(254, 387, 145, 34)
+    permission.bezelColor = .controlAccentColor
     permission.target = self
     permission.action = #selector(authorize)
     win.contentView?.addSubview(permission)
@@ -660,7 +713,7 @@ final class Glow: NSObject, NSApplicationDelegate {
     hint.font = .systemFont(ofSize: 12)
     hint.textColor = .secondaryLabelColor
     put(hint, 26, 142, 230, 22)
-    probe.frame = permission.frame
+    probe.frame = NSMakeRect(258, 139, 149, 30)
     probe.target = self
     probe.action = #selector(testFocus)
     win.contentView?.addSubview(probe)
@@ -768,7 +821,7 @@ final class Glow: NSObject, NSApplicationDelegate {
     let strict = position.selectedSegment == 3
     let smart = (strict || position.selectedSegment == 0) && island.state == .on
     let trusted = AXIsProcessTrusted()
-    permission.isHidden = !smart || trusted
+    updateAccess(trusted)
     let note =
       smart
       ? (trusted ? "已授权 · 优先跟随输入光标" : (strict ? "未授权 · 暂时固定在顶部" : "未授权 · 当前跟随鼠标"))
