@@ -18,11 +18,11 @@ The timer stays close to where your words appear. It follows you to a new line, 
 
 ![Illustration of the rainbow border and timer above the caret](preview.en.svg)
 
-## Download v1.4
+## Download v1.4.1
 
 macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
-[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/VoiceGlow-v1.4.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/VoiceGlow-v1.4.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/SHA256SUMS)
+[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/VoiceGlow-v1.4.1.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/VoiceGlow-v1.4.1.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/SHA256SUMS)
 
 1. If upgrading from VoiceFlow, disable launch at login in the old app and quit it. VoiceGlow imports effect and dictation preferences on first launch. Check launch at login and Accessibility again after upgrading. Open the DMG or extract the ZIP and drag VoiceGlow into Applications.
 2. Launch VoiceGlow. This build is ad-hoc signed and has no Apple notarization. If macOS blocks it, verify the source and checksum first. If you trust the build, use **Open Anyway** in System Settings → Privacy & Security. You can also build from source.
@@ -34,7 +34,7 @@ The settings header shows the Shiba Inu avatar and version. Hover over the wavef
 
 ## In-app updates
 
-The first move from VoiceFlow requires a manual install. Starting with v1.4, VoiceGlow checks daily by default. Click the menu bar icon and choose the update command above About to check now. The checkbox below the command toggles automatic checks. Follow the prompts to install and relaunch. macOS may require administrator approval. Check Accessibility after updating.
+Upgrading from VoiceFlow or VoiceGlow v1.4 requires a manual install. Starting with v1.4.1, VoiceGlow checks daily by default. Click the menu bar icon and choose the update command above About to check now. The checkbox below the command toggles automatic checks. Follow the prompts to install and relaunch. macOS may require administrator approval. Check Accessibility after updating.
 
 [Sparkle](https://sparkle-project.org/) verifies the signed feed and ZIP. Move VoiceGlow into Applications before updating.
 
@@ -88,4 +88,4 @@ The first check tests matching rules. The second reports current input activity 
 
 ## Author and license
 
-Gong Youchai · v1.4 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.
+Gong Youchai · v1.4.1 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.

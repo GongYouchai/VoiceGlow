@@ -18,11 +18,11 @@
 
 ![彩虹边框与光标上方的拾音计时灵动岛示意图](preview.svg)
 
-## 下载 v1.4
+## 下载 v1.4.1
 
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
-[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/VoiceGlow-v1.4.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/VoiceGlow-v1.4.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/SHA256SUMS)
+[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/VoiceGlow-v1.4.1.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/VoiceGlow-v1.4.1.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.1/SHA256SUMS)
 
 1. 打开 DMG 或解压 ZIP，将 VoiceGlow 拖入「应用程序」。从 VoiceFlow 升级时，先关闭旧版的登录启动并退出旧版。首次启动会迁移光效和输入法选择。请在新版中检查登录启动和辅助功能授权。
 2. 打开 VoiceGlow。此版本仅有本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核对来源和校验值，确认信任后在「系统设置 → 隐私与安全性」中选择「仍要打开」。也可从源码构建。
@@ -36,7 +36,7 @@
 
 ## 应用内更新
 
-首次从 VoiceFlow 升级需要手动安装一次。自 v1.4 起，VoiceGlow 默认每天检查新版。点菜单栏波形图标 → **检查更新…** 可随时检查，也可取消勾选「自动检查更新」。发现新版时，按提示安装并重新启动，无需手动解压或替换应用。macOS 可能要求管理员授权，更新后请确认辅助功能是否仍然开启。
+从 VoiceFlow 或 VoiceGlow v1.4 升级需要手动安装一次。自 v1.4.1 起，VoiceGlow 默认每天检查新版。点菜单栏波形图标 → **检查更新…** 可随时检查，也可取消勾选「自动检查更新」。发现新版时，按提示安装并重新启动，无需手动解压或替换应用。macOS 可能要求管理员授权，更新后请确认辅助功能是否仍然开启。
 
 更新使用 [Sparkle](https://sparkle-project.org/) 验证更新清单与 ZIP 的签名。请将应用放入「应用程序」后再更新。
 
@@ -95,4 +95,4 @@ open build/VoiceGlow.app
 
 ## 作者与许可
 
-龚有柴 · v1.4 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
+龚有柴 · v1.4.1 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
