@@ -1,28 +1,48 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-app="build/VoiceFlow.app"
+app="build/VoiceGlow.app"
+version=2.11.1
+sparkle="build/Sparkle-$version"
+archive="$sparkle.tar.xz"
+mkdir -p build
+if [ ! -f "$archive" ]; then
+  curl -fsSL "https://github.com/sparkle-project/Sparkle/releases/download/$version/Sparkle-$version.tar.xz" -o "$archive.tmp"
+  mv "$archive.tmp" "$archive"
+fi
+echo "d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98  $archive" | shasum -a 256 -c -
+mkdir -p "$sparkle" "$app/Contents/Frameworks"
+tar -xf "$archive" -C "$sparkle" Sparkle.framework bin LICENSE
+ditto "$sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 mkdir -p "$app/Contents/MacOS"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <plist version="1.0"><dict>
 <key>LSMinimumSystemVersion</key><string>14.4</string>
-<key>CFBundleIdentifier</key><string>com.github.gongyouchai.VoiceFlow</string>
-<key>CFBundleExecutable</key><string>VoiceFlow</string>
-<key>CFBundleName</key><string>VoiceFlow</string>
-<key>CFBundleVersion</key><string>4</string>
-<key>CFBundleShortVersionString</key><string>1.3</string>
+<key>CFBundleIdentifier</key><string>com.github.gongyouchai.VoiceGlow</string>
+<key>CFBundleExecutable</key><string>VoiceGlow</string>
+<key>CFBundleName</key><string>VoiceGlow</string>
+<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>1.4</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSMicrophoneUsageDescription</key><string>声波律动仅在指定输入法使用麦克风时测量音量，不保存音频。</string>
+<key>SUFeedURL</key><string>https://github.com/GongYouchai/VoiceGlow/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>+9fHDikr0Ogwif7FNYZp2qSkHXzJ3ZnO4SaNeVoXfsY=</string>
+<key>SURequireSignedFeed</key><true/>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUScheduledCheckInterval</key><integer>86400</integer>
+<key>SUAutomaticallyUpdate</key><false/>
+<key>SUAllowsAutomaticUpdates</key><false/>
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
 mkdir -p "$app/Contents/Resources"
 cp LICENSE "$app/Contents/Resources/LICENSE"
+cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE"
 cp Shiba.jpg "$app/Contents/Resources/Shiba.jpg"
 export CLANG_MODULE_CACHE_PATH="$PWD/build/cache"
 for arch in arm64 x86_64; do
-  xcrun swiftc -target "$arch-apple-macos14.4" -O main.swift -o "build/$arch"
+  xcrun swiftc -target "$arch-apple-macos14.4" -F "$sparkle" -Xlinker -rpath -Xlinker @executable_path/../Frameworks -O main.swift -o "build/$arch"
 done
-xcrun lipo -create build/arm64 build/x86_64 -output "$app/Contents/MacOS/VoiceFlow"
+xcrun lipo -create build/arm64 build/x86_64 -output "$app/Contents/MacOS/VoiceGlow"
 codesign -fs - "$app"
 codesign --verify --strict "$app"

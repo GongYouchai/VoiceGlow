@@ -3,13 +3,13 @@ set -eu
 cd "$(dirname "$0")"
 ./build.sh
 cd build
-name=VoiceFlow-v1.3
-ditto -c -k --keepParent VoiceFlow.app "$name.zip"
+name=VoiceGlow-v1.4
+ditto -c -k --keepParent VoiceGlow.app "$name.zip"
 stage=$(mktemp -d "$PWD/stage.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
-ditto VoiceFlow.app "$stage/VoiceFlow.app"
+ditto VoiceGlow.app "$stage/VoiceGlow.app"
 ln -s /Applications "$stage/Applications"
-hdiutil makehybrid -ov -hfs -hfs-volume-name VoiceFlow -o raw.dmg "$stage"
+hdiutil makehybrid -ov -hfs -hfs-volume-name VoiceGlow -o raw.dmg "$stage"
 hdiutil convert -ov raw.dmg -format UDZO -o "$name.dmg"
 hdiutil verify "$name.dmg"
 unzip -tq "$name.zip"

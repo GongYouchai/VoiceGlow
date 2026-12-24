@@ -1,4 +1,4 @@
-# VoiceFlow
+# VoiceGlow
 
 简体中文 · [English](README.en.md)
 
@@ -18,21 +18,27 @@
 
 ![彩虹边框与光标上方的拾音计时灵动岛示意图](preview.svg)
 
-## 下载 v1.3
+## 下载 v1.4
 
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
-[下载 DMG](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.3/VoiceFlow-v1.3.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.3/VoiceFlow-v1.3.zip) · [校验值](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.3/SHA256SUMS)
+[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/VoiceGlow-v1.4.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/VoiceGlow-v1.4.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4/SHA256SUMS)
 
-1. 打开 DMG 或解压 ZIP，将 VoiceFlow 拖入「应用程序」。升级前请先退出旧版 VoiceFlow 或 Typeless Glow，再替换应用。
-2. 打开 VoiceFlow。此版本仅有本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核对来源和校验值，确认信任后在「系统设置 → 隐私与安全性」中选择「仍要打开」。也可从源码构建。
+1. 打开 DMG 或解压 ZIP，将 VoiceGlow 拖入「应用程序」。从 VoiceFlow 升级时，先关闭旧版的登录启动并退出旧版。首次启动会迁移光效和输入法选择。请在新版中检查登录启动和辅助功能授权。
+2. 打开 VoiceGlow。此版本仅有本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核对来源和校验值，确认信任后在「系统设置 → 隐私与安全性」中选择「仍要打开」。也可从源码构建。
 3. 点击菜单栏的波形图标，选择「预览 10 秒」。橙点代表预览，绿点代表检测到音频输入。关闭设置窗口后，程序继续在菜单栏运行。
 
-窗口顶部显示柴犬头像和版本号。将鼠标悬停在菜单栏波形图标上也能查看版本，点开菜单可选择「关于 VoiceFlow」。
+窗口顶部显示柴犬头像和版本号。将鼠标悬停在菜单栏波形图标上也能查看版本，点开菜单可选择「关于 VoiceGlow」。
 
-**完整的光标和输入框跟随功能需要辅助功能权限。** 点击窗口顶部橙色提示中的「开启辅助功能…」，在系统设置中打开 VoiceFlow。授权后提示会自动变绿。
+**完整的光标和输入框跟随功能需要辅助功能权限。** 点击窗口顶部橙色提示中的「开启辅助功能…」，在系统设置中打开 VoiceGlow。授权后提示会自动变绿。
 
-<img src="settings-zh-Hans.png" width="430" alt="VoiceFlow 设置与辅助功能提示">
+<img src="settings-zh-Hans.png" width="430" alt="VoiceGlow 设置与辅助功能提示">
+
+## 应用内更新
+
+首次从 VoiceFlow 升级需要手动安装一次。自 v1.4 起，VoiceGlow 默认每天检查新版。点菜单栏波形图标 → **检查更新…** 可随时检查，也可取消勾选「自动检查更新」。发现新版时，按提示安装并重新启动，无需手动解压或替换应用。macOS 可能要求管理员授权，更新后请确认辅助功能是否仍然开启。
+
+更新使用 [Sparkle](https://sparkle-project.org/) 验证更新清单与 ZIP 的签名。请将应用放入「应用程序」后再更新。
 
 ## 使用方式
 
@@ -46,47 +52,47 @@
 
 - 中文输入法包括微信、豆包、千问、搜狗、百度。请选择输入法，聊天助手不在默认名单中。
 - 独立客户端包括 Typeless、Wispr Flow、Superwhisper、Aqua Voice、Willow Voice、Monologue、VoiceInk、Handy、MacWhisper、Whispering、TypeWhisper、HyperWhisper、OpenSuperWhisper、BetterWispr、EnviousWispr、Buzz。
-- Whisper 是模型，VoiceFlow 匹配具体客户端。可通过「添加听写应用…」补充独立客户端。取消全部勾选可关闭自动提示，仍可手动预览。
+- Whisper 是模型，VoiceGlow 匹配具体客户端。可通过「添加听写应用…」补充独立客户端。取消全部勾选可关闭自动提示，仍可手动预览。
 
 **通话与会议优先。** 每约 120 毫秒检查一次 Core Audio。只有全部正在拾音的外部进程都匹配所选应用、其 .helper 或千问输入法服务时才自动亮灯。微信、Zoom、Teams、浏览器或未知进程同时拾音都会让提示熄灭。常见通话应用即使误选也会被拦截。
 
-这是进程判断，无法识别静音会议、仅收听、同一客户端内的会议录音或其他非听写用途。需要全程不显示时请先退出 VoiceFlow。名单按应用标识整理，未经逐款真机验证，单独的录音进程可能漏报。
+这是进程判断，无法识别静音会议、仅收听、同一客户端内的会议录音或其他非听写用途。需要全程不显示时请先退出 VoiceGlow。名单按应用标识整理，未经逐款真机验证，单独的录音进程可能漏报。
 
 ## 权限与隐私
 
 ### 如何确认辅助功能已开启
 
-1. 在「系统设置 → 隐私与安全性 → 辅助功能」中打开 **VoiceFlow**。如果列表里没有它，点「+」从「应用程序」添加。
+1. 在「系统设置 → 隐私与安全性 → 辅助功能」中打开 **VoiceGlow**。如果列表里没有它，点「+」从「应用程序」添加。
 2. 如果出现下图的系统警告，请先逐项阅读。**图中五项全部显示「撤销」，表示五项都已允许。不要再点「撤销」。** 这是系统列出的广泛访问能力，包括敏感数据和键盘输入。只有在信任此版本并接受全部风险时，才按图中状态选择左下角「允许系统与 App 保护覆盖」。不接受可点「取消」并使用基础边框。
-3. 返回 VoiceFlow，确认顶部变绿并显示「辅助功能已开启」。在文本框内移动光标，点击「预览 10 秒」后切回文本框，灵动岛显示「字」表示定位到了文字光标。
+3. 返回 VoiceGlow，确认顶部变绿并显示「辅助功能已开启」。在文本框内移动光标，点击「预览 10 秒」后切回文本框，灵动岛显示「字」表示定位到了文字光标。
 
 <img src="accessibility-zh-Hans.svg" width="600" alt="macOS 系统警告示意图，五项均显示撤销，左下角为允许系统与 App 保护覆盖">
 
 图示复现完整授权状态，系统版本不同，措辞可能变化。未逐项验证关闭某一项的影响。详见 [Apple 辅助功能授权说明](https://support.apple.com/zh-cn/guide/mac-help/mh43185/mac)。
 
-### VoiceFlow 权限设置
+### VoiceGlow 权限设置
 
 点击菜单栏波形图标 → **权限设置**。仅使用「声波律动」时需要另行允许麦克风访问。
 
-![VoiceFlow 权限设置窗口实拍](permissions-zh-Hans.png)
+![VoiceGlow 权限设置窗口实拍](permissions-zh-Hans.png)
 
-基础光效无需麦克风或辅助功能权限。光标和输入框定位需要为 VoiceFlow 单独开启「辅助功能」。部分应用无法提供光标坐标，可改用鼠标模式。设置中的「测试定位」可在两分钟内查看微信和 Chrome 的定位结果。
+基础光效无需麦克风或辅助功能权限。光标和输入框定位需要为 VoiceGlow 单独开启「辅助功能」。部分应用无法提供光标坐标，可改用鼠标模式。设置中的「测试定位」可在两分钟内查看微信和 Chrome 的定位结果。
 
-仅「声波律动」会请求麦克风权限，实时测量音量，音频写入 /dev/null，不保存录音。灵动岛内的波形为装饰动画。VoiceFlow 不联网、不上传内容，也不负责语音转文字。
+仅「声波律动」会请求麦克风权限，实时测量音量，音频写入 /dev/null，不保存录音。灵动岛内的波形为装饰动画。VoiceGlow 不上传音频或输入内容，也不负责语音转文字。更新检查和下载会连接 GitHub。
 
 ## 从源码构建
 
-安装 Xcode Command Line Tools 后，在仓库根目录运行以下命令。
+首次构建会下载并核对 Sparkle 2.11.1 的 SHA-256。安装 Xcode Command Line Tools 后，在仓库根目录运行以下命令。
 
 ```sh
 ./build.sh
-open build/VoiceFlow.app
+open build/VoiceGlow.app
 ```
 
-运行 `./package.sh` 可在 `build/` 中生成 ZIP、DMG 和 SHA256SUMS。运行 `build/VoiceFlow.app/Contents/MacOS/VoiceFlow --check` 可检查当前音频输入活动。
+运行 `./package.sh` 可在 `build/` 中生成 ZIP、DMG 和 SHA256SUMS。运行 `build/VoiceGlow.app/Contents/MacOS/VoiceGlow --check` 可检查当前音频输入活动。
 
-运行 `build/VoiceFlow.app/Contents/MacOS/VoiceFlow --test-rules` 可测试应用匹配规则。
+运行 `build/VoiceGlow.app/Contents/MacOS/VoiceGlow --test-rules` 可测试应用匹配规则。
 
 ## 作者与许可
 
-龚有柴 · v1.3 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceFlow/tree/v1.0) 仍适用原 MIT 许可。
+龚有柴 · v1.4 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。

@@ -3,7 +3,7 @@
 <g font-family="system-ui, sans-serif" fill="#f6f6f7">
 <path d="M327 24h26l18 18v26l-18 18h-26l-18-18V42Z" fill="#d6322b" stroke="white" stroke-width="3"/>
 <text x="340" y="68" fill="#f6f6f7" font-size="37" font-weight="800" text-anchor="middle">!</text>
-<text x="340" y="123" fill="#f6f6f7" font-size="21" font-weight="700" text-anchor="middle">Mac 将无法保护你的数据不被“VoiceFlow”访问。</text>
+<text x="340" y="123" fill="#f6f6f7" font-size="21" font-weight="700" text-anchor="middle">Mac 将无法保护你的数据不被“VoiceGlow”访问。</text>
 <text x="340" y="155" fill="#ffbe77" font-size="16" font-weight="500" text-anchor="middle">系统警告示意图 · 以下五项均已允许</text>
 <rect x="20" y="184" width="640" height="54" rx="12" fill="#292a2d"/><rect x="552" y="193" width="94" height="36" rx="9" fill="#404144"/>
 <text x="48" y="217" fill="#ff827c" font-size="17" font-weight="500" text-anchor="middle">1</text>

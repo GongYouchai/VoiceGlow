@@ -1,6 +1,7 @@
 import AVFoundation
 import ApplicationServices
 import Cocoa
+import Sparkle
 import CoreAudio
 import ServiceManagement
 import UniformTypeIdentifiers
@@ -37,6 +38,21 @@ let presets = [
   "com.chidiwilliams.buzz": "Buzz",
   "now.typeless.desktop": "Typeless", "com.tencent.inputmethod.wetype": "微信输入法"]
 let preferenceKey = "dictationAppsV1"
+// Carry over only VoiceFlow preferences used by the current app.
+func migratePreferences(_ defaults: UserDefaults) {
+  guard !defaults.bool(forKey: "didMigrateToVoiceGlow") else { return }
+  let legacy = defaults.persistentDomain(forName: "com.github.gongyouchai.VoiceFlow") ?? [:]
+  for key in [preferenceKey, "tierPosition", "scope", "effect", "hideIsland", "v3"] {
+    if defaults.object(forKey: key) == nil, let value = legacy[key] {
+      defaults.set(value, forKey: key)
+    }
+  }
+  defaults.set(true, forKey: "didMigrateToVoiceGlow")
+}
+if !CommandLine.arguments.contains("--test-rules") && !CommandLine.arguments.contains("--permissions") {
+  migratePreferences(.standard)
+}
+
 func selectedApps() -> [String: String] {
   UserDefaults.standard.dictionary(forKey: preferenceKey) as? [String: String] ?? presets
 }
@@ -79,7 +95,7 @@ if CommandLine.arguments.contains("--test-rules") {
   for id in [
     "", "com.tencent.xinWeChat", "us.zoom.xos", "com.google.Chrome", "com.microsoft.teams2",
     "com.obsproject.obs-studio", "now.typeless.desktop2", "com.tencent.inputmethod.wetypefake",
-    "com.github.gongyouchai.VoiceFlow",
+    "com.github.gongyouchai.VoiceGlow",
   ] {
     precondition(!matches(id, ids))
   }
@@ -469,7 +485,33 @@ final class Border: NSPanel {
     }
   }
 }
-final class Glow: NSObject, NSApplicationDelegate {
+final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
+  private lazy var updates = SPUStandardUpdaterController(
+    startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self)
+  private let checkItem = NSMenuItem(title: "检查更新…", action: #selector(checkUpdate), keyEquivalent: "")
+  private let autoItem = NSMenuItem(title: "自动检查更新", action: #selector(toggleChecks), keyEquivalent: "")
+  var supportsGentleScheduledUpdateReminders: Bool { true }
+
+  func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool,
+    forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+    checkItem.title = "更新到 v" + update.displayVersionString + "…"
+    item.button?.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: checkItem.title)
+    item.button?.toolTip = checkItem.title
+  }
+  func standardUserDriverWillFinishUpdateSession() {
+    checkItem.title = "检查更新…"
+    item.button?.image = NSImage(systemSymbolName: "waveform.circle", accessibilityDescription: "VoiceGlow")
+    item.button?.toolTip = "VoiceGlow v" + version
+  }
+  @objc private func checkUpdate() {
+    NSApp.activate(ignoringOtherApps: true)
+    updates.checkForUpdates(nil)
+  }
+  @objc private func toggleChecks() {
+    updates.updater.automaticallyChecksForUpdates.toggle()
+    autoItem.state = updates.updater.automaticallyChecksForUpdates ? .on : .off
+  }
+
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   let win = NSWindow(
     contentRect: NSMakeRect(0, 0, 430, 522), styleMask: [.titled, .closable, .miniaturizable],
@@ -486,7 +528,7 @@ final class Glow: NSObject, NSApplicationDelegate {
   @objc func about() {
     NSApp.activate(ignoringOtherApps: true)
     var options: [NSApplication.AboutPanelOptionKey: Any] = [
-      .applicationName: "VoiceFlow", .applicationVersion: version,
+      .applicationName: "VoiceGlow", .applicationVersion: version,
       .credits: NSAttributedString(string: "龚有柴 · Gong Youchai", attributes: [.foregroundColor: NSColor.labelColor])
     ]
     options[.applicationIcon] = logo
@@ -507,7 +549,7 @@ final class Glow: NSObject, NSApplicationDelegate {
     let en = !(Locale.preferredLanguages.first ?? "en").hasPrefix("zh")
     let panel = NSWindow(contentRect: NSMakeRect(0,0,510,258), styleMask: [.titled,.closable],
       backing: .buffered, defer: false)
-    panel.title = en ? "VoiceFlow · Permissions" : "VoiceFlow · 权限设置"
+    panel.title = en ? "VoiceGlow · Permissions" : "VoiceGlow · 权限设置"
     panel.isReleasedWhenClosed = false
     func label(_ text: String, _ y: CGFloat, _ bold: Bool = false) {
       let view = NSTextField(labelWithString: text)
@@ -629,13 +671,13 @@ final class Glow: NSObject, NSApplicationDelegate {
   let status = NSTextField(labelWithString: "")
   func applicationDidFinishLaunching(_ notification: Notification) {
     for other in NSRunningApplication.runningApplications(
-      withBundleIdentifier: "com.github.gongyouchai.VoiceFlow")
+      withBundleIdentifier: "com.github.gongyouchai.VoiceGlow")
     where other.processIdentifier != ProcessInfo.processInfo.processIdentifier
-      && other.bundleURL?.lastPathComponent == "VoiceFlow.app"
+      && other.bundleURL?.lastPathComponent == "VoiceGlow.app"
     { other.terminate() }
     item.button?.image = NSImage(
-      systemSymbolName: "waveform.circle", accessibilityDescription: "VoiceFlow")
-    item.button?.toolTip = "VoiceFlow v\(version)"
+      systemSymbolName: "waveform.circle", accessibilityDescription: "VoiceGlow")
+    item.button?.toolTip = "VoiceGlow v\(version)"
     let menu = NSMenu()
     menu.addItem(withTitle: "光效设置…", action: #selector(show), keyEquivalent: ",").target = self
     accessMenu.target = self
@@ -643,11 +685,16 @@ final class Glow: NSObject, NSApplicationDelegate {
     menu.addItem(withTitle: "权限设置… / Permissions", action: #selector(showPermissions), keyEquivalent: "").target = self
     menu.addItem(withTitle: "预览 10 秒", action: #selector(preview), keyEquivalent: "").target = self
     menu.addItem(.separator())
-    menu.addItem(withTitle: "关于 VoiceFlow v\(version)…", action: #selector(about), keyEquivalent: "").target = self
+    checkItem.target = self
+    autoItem.target = self
+    menu.addItem(checkItem)
+    menu.addItem(autoItem)
+    menu.addItem(.separator())
+    menu.addItem(withTitle: "关于 VoiceGlow v\(version)…", action: #selector(about), keyEquivalent: "").target = self
     menu.addItem(
-      withTitle: "退出 VoiceFlow", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+      withTitle: "退出 VoiceGlow", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     item.menu = menu
-    win.title = "VoiceFlow v\(version)"
+    win.title = "VoiceGlow v\(version)"
     win.isReleasedWhenClosed = false
     win.center()
     defaults.register(defaults: ["effect": 1, "scope": 1])
@@ -662,7 +709,7 @@ final class Glow: NSObject, NSApplicationDelegate {
     avatar.layer?.cornerRadius = 25
     avatar.layer?.masksToBounds = true
     put(avatar, 26, 452, 50, 50)
-    let brand = NSTextField(labelWithString: "VoiceFlow")
+    let brand = NSTextField(labelWithString: "VoiceGlow")
     brand.font = .systemFont(ofSize: 22, weight: .bold)
     put(brand, 87, 464, 124, 28)
     let badge = NSTextField(labelWithString: "v\(version)")
@@ -728,6 +775,8 @@ final class Glow: NSObject, NSApplicationDelegate {
     let timer = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.tick() }
     RunLoop.main.add(timer, forMode: .common)
     if CommandLine.arguments.contains("--permissions") { showPermissions(); return }
+    updates.startUpdater()
+    autoItem.state = updates.updater.automaticallyChecksForUpdates ? .on : .off
     if NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword: keyAEPropData)?
       .enumCodeValue != keyAELaunchedAsLogInItem
     {
