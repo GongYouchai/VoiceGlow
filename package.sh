@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 ./build.sh
 cd build
-name=VoiceFlow-v1.1
+name=VoiceFlow-v1.2
 ditto -c -k --keepParent VoiceFlow.app "$name.zip"
 stage=$(mktemp -d "$PWD/stage.XXXXXX")
 trap 'rm -rf "$stage"' EXIT

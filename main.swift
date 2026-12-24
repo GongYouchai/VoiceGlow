@@ -15,16 +15,56 @@ func readProperty<T>(_ id: AudioObjectID, _ key: AudioObjectPropertySelector, _ 
     AudioObjectGetPropertyData(id, &addr, 0, nil, &size, $0) == 0
   }
 }
-let presets = ["now.typeless.desktop": "Typeless", "com.tencent.inputmethod.wetype": "微信输入法"]
+let presets = [
+  "com.bytedance.inputmethod.doubaoime": "豆包输入法",
+  "com.qianwen.inputmethod.desktopime": "千问输入法",
+  "com.sogou.inputmethod.sogou": "搜狗输入法",
+  "com.baidu.inputmethod.BaiduIM": "百度输入法",
+  "com.electron.wispr-flow": "Wispr Flow",
+  "com.superduper.superwhisper": "Superwhisper",
+  "com.goodsnooze.MacWhisper": "MacWhisper",
+  "com.prakashjoshipax.VoiceInk": "VoiceInk",
+  "com.pais.handy": "Handy",
+  "com.electron.aqua-voice": "Aqua Voice",
+  "com.seewillow.WillowMac": "Willow Voice",
+  "com.bradenwong.whispering": "Whispering",
+  "com.typewhisper.mac": "TypeWhisper",
+  "com.hyperwhisper.hyperwhisper": "HyperWhisper",
+  "ru.starmel.OpenSuperWhisper": "OpenSuperWhisper",
+  "org.betterwispr.app": "BetterWispr",
+  "com.enviouswispr.app": "EnviousWispr",
+  "com.zeitalabs.jottleai": "Monologue",
+  "com.chidiwilliams.buzz": "Buzz",
+  "now.typeless.desktop": "Typeless", "com.tencent.inputmethod.wetype": "微信输入法"]
 let preferenceKey = "dictationAppsV1"
 func selectedApps() -> [String: String] {
   UserDefaults.standard.dictionary(forKey: preferenceKey) as? [String: String] ?? presets
 }
 
+// These clients must not become triggers through custom or previously saved selections.
+let blocked = [
+  "com.tencent.xinwechat", "com.tencent.meeting", "us.zoom.xos", "com.microsoft.teams",
+  "com.microsoft.teams2", "com.apple.facetime", "com.apple.telephonyutilities.callservicesd",
+  "com.google.chrome", "com.apple.safari", "com.apple.webkit", "org.mozilla.firefox",
+  "com.microsoft.edgemac", "com.hnc.discord", "com.tinyspeck.slackmacgap",
+  "com.obsproject.obs-studio", "net.whatsapp.whatsapp", "ru.keepcoder.telegram",
+  "com.bytedance.macos.feishu", "com.alibaba.dingtalkmac", "com.cisco.webexmeetingsapp",
+  "com.tencent.qq", "com.tencent.wemeet", "com.microsoft.skypeforbusiness"
+]
+func excluded(_ id: String) -> Bool {
+  let value = id.lowercased()
+  return blocked.contains { value == $0 || value.hasPrefix($0 + ".") }
+}
+
 func matches(_ bundle: String, _ allowed: Set<String>) -> Bool {
-  guard !bundle.isEmpty else { return false }
+  guard !bundle.isEmpty, !excluded(bundle) else { return false }
   return allowed.contains(bundle)
+    || (bundle == "com.qianwen.inputmethod.desktopime.service" && allowed.contains("com.qianwen.inputmethod.desktopime"))
     || allowed.contains { bundle.hasPrefix($0 + ".helper.") || bundle == $0 + ".helper" }
+}
+
+func shouldShow(_ sources: [String], _ allowed: Set<String>) -> Bool {
+  !sources.isEmpty && sources.allSatisfy { matches($0, allowed) }
 }
 
 if CommandLine.arguments.contains("--test-rules") {
@@ -44,7 +84,21 @@ if CommandLine.arguments.contains("--test-rules") {
     precondition(!matches(id, ids))
   }
   precondition(matches("example.whisper", ["example.whisper"]))
-  print("PASS: dictation rules")
+  precondition(!shouldShow([], ids))
+  precondition(shouldShow(["com.qianwen.inputmethod.desktopime.service"], ids))
+  for id in ids {
+    precondition(shouldShow([id, id + ".helper.Renderer"], ids))
+    precondition(!shouldShow([id + ".fake"], ids))
+    for other in blocked + ["", "unknown.audio"] {
+      precondition(!shouldShow([id, other], ids))
+      precondition(!shouldShow([other, id], ids))
+    }
+  }
+  for id in blocked {
+    precondition(!shouldShow([id], [id]))
+    precondition(!shouldShow([id + ".helper"], [id]))
+  }
+  print("PASS: \(ids.count) presets, concurrent input and call exclusions")
   exit(0)
 }
 
@@ -57,15 +111,15 @@ func listening(_ allowed: Set<String>) -> Bool {
   guard AudioObjectGetPropertyDataSize(1, &addr, 0, nil, &size) == 0, size > 0 else { return false }
   var ids = [UInt32](repeating: 0, count: Int(size) / 4)
   guard AudioObjectGetPropertyData(1, &addr, 0, nil, &size, &ids) == 0 else { return false }
-  for id in ids {
+  var sources = [String]()
+  for id in ids.prefix(Int(size) / 4) {
     // Ignore our optional volume meter so it cannot keep the overlay alive.
-    var pid: pid_t = 0
-    guard readProperty(id, kAudioProcessPropertyPID, &pid),
-      pid != ProcessInfo.processInfo.processIdentifier
-    else { continue }
     var active: UInt32 = 0
-    _ = readProperty(id, kAudioProcessPropertyIsRunningInput, &active)
+    guard readProperty(id, kAudioProcessPropertyIsRunningInput, &active) else { return false }
     guard active != 0 else { continue }
+    var pid: pid_t = 0
+    guard readProperty(id, kAudioProcessPropertyPID, &pid) else { return false }
+    if pid == ProcessInfo.processInfo.processIdentifier { continue }
     var name: Unmanaged<CFString>?
     let audioID =
       readProperty(id, kAudioProcessPropertyBundleID, &name)
@@ -74,9 +128,9 @@ func listening(_ allowed: Set<String>) -> Bool {
       audioID.flatMap { $0.isEmpty ? nil : $0 } ?? NSRunningApplication(processIdentifier: pid)?
       .bundleIdentifier ?? ""
     if CommandLine.arguments.contains("--check") { print("Input", bundle) }
-    if matches(bundle, allowed) { return true }
+    sources.append(bundle)
   }
-  return false
+  return shouldShow(sources, allowed)
 }
 if CommandLine.arguments.contains("--check") {
   print(listening(Set(selectedApps().keys)))
@@ -423,6 +477,46 @@ final class Glow: NSObject, NSApplicationDelegate {
   let position = NSSegmentedControl(
     labels: ["智能", "鼠标", "顶部", "三级定位"], trackingMode: .selectOne, target: nil, action: nil)
   let hint = NSTextField(labelWithString: "")
+  private var guide: NSWindow?
+  @objc func showPermissions() {
+    let en = !(Locale.preferredLanguages.first ?? "en").hasPrefix("zh")
+    let panel = NSWindow(contentRect: NSMakeRect(0,0,510,258), styleMask: [.titled,.closable],
+      backing: .buffered, defer: false)
+    panel.title = en ? "VoiceFlow · Permissions" : "VoiceFlow · 权限设置"
+    panel.isReleasedWhenClosed = false
+    func label(_ text: String, _ y: CGFloat, _ bold: Bool = false) {
+      let view = NSTextField(labelWithString: text)
+      view.font = bold ? .boldSystemFont(ofSize: 15) : .systemFont(ofSize: 13)
+      if !bold { view.textColor = .secondaryLabelColor }
+      view.frame = NSMakeRect(24,y,466,21)
+      panel.contentView?.addSubview(view)
+    }
+    label(en ? "System Settings → Privacy & Security" : "系统设置 → 隐私与安全性", 215,true)
+    label(en ? "Enable both for all effects. Basic borders need neither." : "完整体验请开启以下两项。基础边框无需授权。",191)
+    for i in 0...1 {
+      let ax = i == 0
+      let y: CGFloat = ax ? 130 : 52
+      label(ax ? (en ? "Accessibility" : "辅助功能") : (en ? "Microphone" : "麦克风"),y,true)
+      label(ax ? (en ? "Follow the text cursor and focused field." : "跟随文字光标和当前输入框。") :
+        (en ? "Measure volume for the sound-reactive border." : "让「声波律动」边框随音量变化。"),y-24)
+      let button = NSButton(title: en ? "Set up…" : "前往授权…", target:self,
+        action: ax ? #selector(authorize) : #selector(authorizeMic))
+      button.frame = NSMakeRect(372,y-10,115,32)
+      panel.contentView?.addSubview(button)
+    }
+    guide?.close()
+    guide = panel
+    panel.center()
+    NSApp.activate(ignoringOtherApps:true)
+    panel.makeKeyAndOrderFront(nil)
+  }
+  @objc func authorizeMic() {
+    if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+      AVCaptureDevice.requestAccess(for: .audio) { _ in }
+    } else {
+      NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+    }
+  }
   let permission = NSButton(title: "开启辅助功能…", target: nil, action: nil)
   @objc func authorize() {
     NSWorkspace.shared.open(
@@ -436,7 +530,7 @@ final class Glow: NSObject, NSApplicationDelegate {
   func refreshPicker() {
     picker.removeAllItems()
     picker.addItem(
-      withTitle: inputs.isEmpty ? "未选择 · 自动提示已关闭" : inputs.values.sorted().joined(separator: "、"))
+      withTitle: inputs.isEmpty ? "未选择 · 自动提示已关闭" : "已选择 \(inputs.count) 个听写应用")
     func entry(_ title: String, _ id: String) {
       let item = NSMenuItem(title: title, action: #selector(toggleInput(_:)), keyEquivalent: "")
       item.target = self
@@ -473,6 +567,12 @@ final class Glow: NSObject, NSApplicationDelegate {
     guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier,
       !id.isEmpty
     else { return }
+    if excluded(id) {
+      let alert = NSAlert()
+      alert.messageText = "为避免通话和会议误触，无法添加此应用。"
+      alert.runModal()
+      return
+    }
     inputs[id] = presets[id] ?? url.deletingPathExtension().lastPathComponent
     saveInputs()
   }
@@ -512,6 +612,7 @@ final class Glow: NSObject, NSApplicationDelegate {
       systemSymbolName: "waveform.circle", accessibilityDescription: "VoiceFlow")
     let menu = NSMenu()
     menu.addItem(withTitle: "光效设置…", action: #selector(show), keyEquivalent: ",").target = self
+    menu.addItem(withTitle: "权限设置… / Permissions", action: #selector(showPermissions), keyEquivalent: "").target = self
     menu.addItem(withTitle: "预览 10 秒", action: #selector(preview), keyEquivalent: "").target = self
     menu.addItem(.separator())
     menu.addItem(
@@ -573,6 +674,7 @@ final class Glow: NSObject, NSApplicationDelegate {
     put(NSButton(title: "预览 10 秒", target: self, action: #selector(preview)), 274, 19, 134, 36)
     let timer = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.tick() }
     RunLoop.main.add(timer, forMode: .common)
+    if CommandLine.arguments.contains("--permissions") { showPermissions(); return }
     if NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword: keyAEPropData)?
       .enumCodeValue != keyAELaunchedAsLogInItem
     {

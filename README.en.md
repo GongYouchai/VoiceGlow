@@ -1,35 +1,43 @@
 # VoiceFlow
 
-[简体中文](README.md) · English
+[Chinese](README.md) · English
 
-A glowing screen border and a floating timer show when a selected dictation app is listening. When dictation stops, both disappear, even if a meeting is still using the microphone.
+A glowing screen border and a floating timer show when a selected dictation app is listening. Both disappear when another app starts using the microphone.
 
-![Illustration of the rainbow border and timer above the caret](preview.svg)
+![Illustration of the rainbow border and timer above the caret](preview.en.svg)
 
-## Download v1.1
+## Download v1.2
 
 macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
-[DMG](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.1/VoiceFlow-v1.1.dmg) · [ZIP](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.1/VoiceFlow-v1.1.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.1/SHA256SUMS)
+[DMG](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/VoiceFlow-v1.2.dmg) · [ZIP](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/VoiceFlow-v1.2.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/SHA256SUMS)
 
 1. Quit any previous copy of VoiceFlow or Typeless Glow. Open the DMG or extract the ZIP and drag VoiceFlow into Applications.
 2. Launch VoiceFlow. This build is ad-hoc signed and has no Apple notarization. If macOS blocks it, verify the source and checksum first. If you trust the build, use **Open Anyway** in System Settings → Privacy & Security. You can also build from source.
-3. Click the waveform in the menu bar and choose **预览 10 秒** for a ten-second preview. Orange means preview and green means a selected app is capturing audio. Closing settings leaves VoiceFlow running.
+3. Click the waveform in the menu bar and choose the preview command for a ten-second preview. Orange means preview and green means a selected app is capturing audio. Closing settings leaves VoiceFlow running.
 
 ## Choose dictation apps
 
-Open **光效设置** (settings) → **指定输入法** (dictation apps). Typeless and WeType are enabled by default. WeChat calls, Zoom, browser meetings and OBS alone do not trigger the default rules.
+Open the first menu item (effect settings) and use the dictation app picker. Fresh installations select all 21 presets. Upgrades keep saved selections. Check any new apps you want to enable.
 
-Choose **添加听写应用…** to add a standalone client such as a Whisper app. Choose **移除** to remove a custom app. Clear all selections to disable automatic activation. Manual previews remain available.
+- Chinese input methods include WeType, Doubao IME, Qianwen IME, Sogou and Baidu.
+- Standalone apps include Typeless, Wispr Flow, Superwhisper, Aqua Voice, Willow Voice, Monologue, VoiceInk, Handy, MacWhisper, Whispering, TypeWhisper, HyperWhisper, OpenSuperWhisper, BetterWispr, EnviousWispr, Buzz.
 
-VoiceFlow checks Core Audio about every 120 ms for active inputs matching selected bundle IDs or their .helper processes. Unknown sources are ignored. Separate recording services and browser dictation may go undetected. Any capture by a selected app counts, so avoid adding browsers, chat clients or meeting apps. The timer measures capture time and cannot confirm transcription.
+Whisper is a model. Select the client that runs it. The last picker item adds another standalone app. Clear all selections to disable automatic activation. Manual previews remain available.
 
-## Display and privacy
+Every 120 ms VoiceFlow checks Core Audio. All active external inputs must belong to selected bundle IDs, their .helper processes or the Qianwen IME service. A concurrent call, browser or unknown input suppresses the overlay. Common calling apps are blocked even if selected.
 
-- Choose from ten effects, the primary display or all displays, and optional launch at login.
-- The floating timer (显示灵动岛) can follow the caret (字), fall back to the field (框) and then the screen top (顶), or follow the pointer. Some apps do not expose caret coordinates.
-- Basic effects require no microphone or Accessibility access. Grant Accessibility to VoiceFlow for caret and field tracking. **测试定位** checks WeChat and Chrome positioning for two minutes.
-- Only **声波律动** requests microphone access to measure live volume. Audio goes to /dev/null. The timer waveform is decorative. VoiceFlow saves no recordings, sends no data over the network and performs no transcription.
+Muted calls, listen-only meetings and meeting recordings inside a selected client cannot be distinguished reliably. Quit VoiceFlow for guaranteed silence throughout a meeting. Presets are based on bundle identifiers. Individual clients may use separate audio services and have not all been tested.
+
+## Permissions and privacy
+
+Choose **Permissions** from the waveform menu. For all features, enable VoiceFlow under both **Accessibility** and **Microphone** in System Settings → Privacy & Security. Use the plus button if VoiceFlow is missing from Accessibility. Allow microphone access when prompted.
+
+![VoiceFlow permissions window](permissions-en.png)
+
+- Basic borders need neither permission. Accessibility lets the timer follow the caret or field. Pointer and screen-top modes are also available.
+- Only the sound-reactive effect uses microphone access to measure volume. Audio goes to /dev/null. VoiceFlow saves no recordings, sends no data over the network and performs no transcription.
+- Settings include ten effects, display selection and launch at login.
 
 ## Build and test
 
@@ -46,4 +54,4 @@ The first check tests matching rules. The second reports current input activity 
 
 ## Author and license
 
-龚有柴 · v1.1 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceFlow/tree/v1.0) retains its original MIT license.
+Gong Youchai · v1.2 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceFlow/tree/v1.0) retains its original MIT license.

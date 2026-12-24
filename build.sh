@@ -9,8 +9,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>com.github.gongyouchai.VoiceFlow</string>
 <key>CFBundleExecutable</key><string>VoiceFlow</string>
 <key>CFBundleName</key><string>VoiceFlow</string>
-<key>CFBundleVersion</key><string>2</string>
-<key>CFBundleShortVersionString</key><string>1.1</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSMicrophoneUsageDescription</key><string>声波律动仅在指定输入法使用麦克风时测量音量，不保存音频。</string>
 <key>LSUIElement</key><true/>

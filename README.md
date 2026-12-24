@@ -6,11 +6,11 @@
 
 ![彩虹边框与光标上方的拾音计时灵动岛示意图](preview.svg)
 
-## 下载 v1.1
+## 下载 v1.2
 
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
-[下载 DMG](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.1/VoiceFlow-v1.1.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.1/VoiceFlow-v1.1.zip) · [校验值](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.1/SHA256SUMS)
+[下载 DMG](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/VoiceFlow-v1.2.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/VoiceFlow-v1.2.zip) · [校验值](https://github.com/GongYouchai/VoiceFlow/releases/download/v1.2/SHA256SUMS)
 
 1. 打开 DMG 或解压 ZIP，将 VoiceFlow 拖入「应用程序」。升级前请先退出旧版 VoiceFlow 或 Typeless Glow，再替换应用。
 2. 打开 VoiceFlow。此版本仅有本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核对来源和校验值，确认信任后在「系统设置 → 隐私与安全性」中选择「仍要打开」。也可从源码构建。
@@ -24,13 +24,21 @@
 
 ## 只在听写时亮灯
 
-点菜单栏波形图标 → 光效设置 → 指定输入法。默认勾选 **Typeless** 和 **微信输入法**。仅微信通话、Zoom 会议、浏览器开会或 OBS 录制时，默认不会触发。会议中同时启动指定听写工具仍会亮灯，结束听写后即使通话继续也会熄灭。
+菜单栏波形图标 → 光效设置 → 指定输入法。首次使用默认选中 21 款应用。升级保留已保存的选择，如有需要请手动勾选新增应用。
 
-- 使用 Whisper 的独立客户端？点「添加听写应用…」选择对应的 .app。点击「移除」可删除自选应用。取消全部选择会关闭自动提示，手动预览仍可使用。
-- VoiceFlow 每约 120 毫秒检查 Core Audio 报告的输入进程，匹配所选应用的标识和 .helper 子进程。未知来源默认忽略。独立录音服务或浏览器内的听写可能无法识别。
-- 判断依据是哪个应用正在拾音。若选中的应用一直占用麦克风，提示也会持续。避免添加微信聊天、浏览器、录屏及会议应用。计时仅表示拾音时长，无法判断转写是否成功。
+- 中文输入法包括微信、豆包、千问、搜狗、百度。请选择输入法，聊天助手不在默认名单中。
+- 独立客户端包括 Typeless、Wispr Flow、Superwhisper、Aqua Voice、Willow Voice、Monologue、VoiceInk、Handy、MacWhisper、Whispering、TypeWhisper、HyperWhisper、OpenSuperWhisper、BetterWispr、EnviousWispr、Buzz。
+- Whisper 是模型，VoiceFlow 匹配具体客户端。可通过「添加听写应用…」补充独立客户端。取消全部勾选可关闭自动提示，仍可手动预览。
+
+**通话与会议优先。** 每约 120 毫秒检查一次 Core Audio。只有全部正在拾音的外部进程都匹配所选应用、其 .helper 或千问输入法服务时才自动亮灯。微信、Zoom、Teams、浏览器或未知进程同时拾音都会让提示熄灭。常见通话应用即使误选也会被拦截。
+
+这是进程判断，无法识别静音会议、仅收听、同一客户端内的会议录音或其他非听写用途。需要全程不显示时请先退出 VoiceFlow。名单按应用标识整理，未经逐款真机验证，单独的录音进程可能漏报。
 
 ## 权限与隐私
+
+点击菜单栏波形图标 → **权限设置**。要使用全部效果，请在「系统设置 → 隐私与安全性」下分别进入「辅助功能」和「麦克风」，打开 VoiceFlow。辅助功能列表中找不到时点 + 添加应用。麦克风首次请求时选择允许。
+
+![VoiceFlow 权限设置窗口实拍](permissions-zh-Hans.png)
 
 基础光效无需麦克风或辅助功能权限。光标和输入框定位需要为 VoiceFlow 单独开启「辅助功能」。部分应用无法提供光标坐标，可改用鼠标模式。设置中的「测试定位」可在两分钟内查看微信和 Chrome 的定位结果。
 
@@ -51,4 +59,4 @@ open build/VoiceFlow.app
 
 ## 作者与许可
 
-龚有柴 · v1.1 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceFlow/tree/v1.0) 仍适用原 MIT 许可。
+龚有柴 · v1.2 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceFlow/tree/v1.0) 仍适用原 MIT 许可。

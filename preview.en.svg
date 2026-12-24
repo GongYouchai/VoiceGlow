@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="410" viewBox="0 0 960 410">
+<defs>
+<linearGradient id="bg" x2="1" y2="1"><stop stop-color="#142542"/><stop offset="1" stop-color="#080d17"/></linearGradient>
+<linearGradient id="edge" x2="1" y2=".3"><stop stop-color="#656aff"/><stop offset=".38" stop-color="#40eeff"/><stop offset=".72" stop-color="#bc6aff"/><stop offset="1" stop-color="#ff5684"/></linearGradient>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+<rect id="frame" x="14" y="14" width="932" height="382" rx="18" fill="none" stroke="url(#edge)"/>
+</defs>
+<rect width="960" height="410" rx="24" fill="url(#bg)"/>
+<use href="#frame" stroke-width="16" filter="url(#blur)"/><use href="#frame" stroke-width="4"/>
+<g font-family="system-ui,sans-serif" fill="#f3f7ff">
+<text x="70" y="77" font-size="22" font-weight="600">VoiceFlow</text>
+<text x="888" y="77" text-anchor="end" font-size="15" fill="#adbed6">macOS  /  1.2</text>
+<rect x="152" y="202" width="656" height="88" rx="18" fill="#202e44" stroke="#53657b"/>
+<text x="184" y="256" font-size="25">Meeting notes</text>
+<path d="M365 230v32" stroke="#47daff" stroke-width="3"/>
+<rect x="250" y="133" width="230" height="50" rx="25" fill="black"/>
+<circle cx="273" cy="158" r="5" fill="#38dc79"/>
+<text x="290" y="165" font-size="18">Dictating 00:12</text>
+<path d="M423 154v8m6-13v18m6-23v28m6-20v12m6-16v20m6-17v14m6-11v8" stroke="cyan" stroke-width="3" stroke-linecap="round"/>
+<text x="480" y="347" text-anchor="middle" fill="#adbed6" font-size="16">Rainbow border and floating dictation timer</text>
+</g></svg>
