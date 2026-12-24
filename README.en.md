@@ -35,7 +35,19 @@ Muted calls, listen-only meetings and meeting recordings inside a selected clien
 
 ## Permissions and privacy
 
-Choose **Permissions** from the waveform menu. For all features, enable VoiceFlow under both **Accessibility** and **Microphone** in System Settings → Privacy & Security. Use the plus button if VoiceFlow is missing from Accessibility. Allow microphone access when prompted.
+### Verify Accessibility access
+
+1. Open System Settings → Privacy & Security → Accessibility and enable **VoiceFlow**. If missing, use the plus button to add it from Applications.
+2. If macOS shows the warning below, read each item. **All five buttons say Revoke when all five are allowed. Leave them as shown.** These capabilities include access to sensitive data and keystrokes. Only choose the override at the bottom left if you trust this build and accept the risks. Otherwise choose Cancel and use basic borders.
+3. Return to VoiceFlow and look for the green confirmation banner. Start a ten-second preview, switch back to a text field and move the caret to check tracking.
+
+<img src="accessibility-en.svg" width="600" alt="Illustration of the macOS warning with five Revoke buttons and the override at bottom left">
+
+The illustration shows full access. Wording varies by macOS version. The effect of disabling each individual item has not been tested. See [Apple’s Accessibility guidance](https://support.apple.com/en-qa/guide/mac-help/mh43185/mac).
+
+### VoiceFlow permissions
+
+Choose **Permissions** from the waveform menu. Microphone access is separate and only needed for the sound-reactive effect.
 
 ![VoiceFlow permissions window](permissions-en.png)
 
