@@ -1,3 +1,5 @@
+<img src="VoiceGlow.png" width="112" alt="VoiceGlow">
+
 # VoiceGlow
 
 [Chinese](README.md) · English
@@ -18,11 +20,11 @@ The timer stays close to where your words appear. It follows you to a new line, 
 
 ![Illustration of the rainbow border and timer above the caret](preview.en.svg)
 
-## Download v1.4.2
+## Download v1.4.3
 
 macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
-[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/VoiceGlow-v1.4.2.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/VoiceGlow-v1.4.2.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/SHA256SUMS)
+[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/VoiceGlow-v1.4.3.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/VoiceGlow-v1.4.3.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/SHA256SUMS)
 
 1. If upgrading from VoiceFlow, disable launch at login in the old app and quit it. VoiceGlow imports effect and dictation preferences on first launch. Check launch at login and Accessibility again after upgrading. Open the DMG or extract the ZIP and drag VoiceGlow into Applications.
 2. Launch VoiceGlow. This build is ad-hoc signed and has no Apple notarization. If macOS blocks it, verify the source and checksum first. If you trust the build, use **Open Anyway** in System Settings → Privacy & Security. You can also build from source.
@@ -75,6 +77,8 @@ Choose **Permissions** from the waveform menu. Microphone access is separate and
 
 ## Build and test
 
+The current release is ad-hoc signed. macOS may request Accessibility or Microphone access again after updates. Sparkle signatures verify downloads but do not establish macOS app identity. For distribution builds, set `VOICEGLOW_SIGN_IDENTITY` to the full Developer ID Application identity and keep the same team and bundle ID across releases. Notarization is separate.
+
 The first build downloads Sparkle 2.11.1 and verifies its SHA-256 checksum. Install Xcode Command Line Tools and run these commands from the repository root.
 
 ```sh
@@ -88,4 +92,4 @@ The first check tests matching rules. The second reports current input activity 
 
 ## Author and license
 
-Gong Youchai · v1.4.2 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.
+Gong Youchai · v1.4.3 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.

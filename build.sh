@@ -2,6 +2,14 @@
 set -eu
 cd "$(dirname "$0")"
 app="build/VoiceGlow.app"
+identity=${VOICEGLOW_SIGN_IDENTITY-}
+if [[ -n "${VOICEGLOW_SIGN_IDENTITY+x}" ]]; then
+  if [[ "$identity" != "Developer ID Application: "* ]] ||
+     ! security find-identity -v -p codesigning | grep -Fq "\"$identity\""; then
+    echo "Configured Developer ID Application identity unavailable" >&2
+    exit 1
+  fi
+fi
 version=2.11.1
 sparkle="build/Sparkle-$version"
 archive="$sparkle.tar.xz"
@@ -20,9 +28,10 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>CFBundleIdentifier</key><string>com.github.gongyouchai.VoiceGlow</string>
 <key>CFBundleExecutable</key><string>VoiceGlow</string>
+<key>CFBundleIconFile</key><string>VoiceGlow.icns</string>
 <key>CFBundleName</key><string>VoiceGlow</string>
-<key>CFBundleVersion</key><string>7</string>
-<key>CFBundleShortVersionString</key><string>1.4.2</string>
+<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>1.4.3</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSMicrophoneUsageDescription</key><string>声波律动仅在指定输入法使用麦克风时测量音量，不保存音频。</string>
 <key>SUFeedURL</key><string>https://github.com/GongYouchai/VoiceGlow/releases/latest/download/appcast.xml</string>
@@ -41,11 +50,26 @@ PLIST
 mkdir -p "$app/Contents/Resources"
 cp LICENSE "$app/Contents/Resources/LICENSE"
 cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE"
+icons="build/VoiceGlow.iconset"
+mkdir -p "$icons"
+for size in 16 32 128 256 512; do
+  sips -z "$size" "$size" VoiceGlow.png --out "$icons/icon_${size}x${size}.png" >/dev/null
+  sips -z "$((size * 2))" "$((size * 2))" VoiceGlow.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$icons" -o "$app/Contents/Resources/VoiceGlow.icns"
 cp Shiba.jpg "$app/Contents/Resources/Shiba.jpg"
 export CLANG_MODULE_CACHE_PATH="$PWD/build/cache"
 for arch in arm64 x86_64; do
   xcrun swiftc -target "$arch-apple-macos14.4" -F "$sparkle" -Xlinker -rpath -Xlinker @executable_path/../Frameworks -O main.swift -o "build/$arch"
 done
 xcrun lipo -create build/arm64 build/x86_64 -output "$app/Contents/MacOS/VoiceGlow"
-codesign -fs - "$app"
-codesign --verify --strict "$app"
+if [[ -n "$identity" ]]; then
+  framework="$app/Contents/Frameworks/Sparkle.framework"
+  nested="$framework/Versions/B"
+  for target in "$nested"/XPCServices/*.xpc "$nested/Autoupdate" "$nested/Updater.app" "$framework" "$app"; do
+    codesign --force --options runtime --timestamp --sign "$identity" "$target"
+  done
+else
+  codesign -fs - "$app"
+fi
+codesign --verify --deep --strict --all-architectures "$app"

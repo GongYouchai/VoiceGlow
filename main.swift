@@ -563,7 +563,7 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
       .applicationName: "VoiceGlow", .applicationVersion: version,
       .credits: NSAttributedString(string: "龚有柴 · Gong Youchai", attributes: [.foregroundColor: NSColor.labelColor])
     ]
-    options[.applicationIcon] = logo
+    options[.applicationIcon] = NSApp.applicationIconImage
     NSApp.orderFrontStandardAboutPanel(options: options)
   }
   private func updateAccess(_ trusted: Bool) {

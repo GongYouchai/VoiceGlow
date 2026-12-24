@@ -1,3 +1,5 @@
+<img src="VoiceGlow.png" width="112" alt="VoiceGlow">
+
 # VoiceGlow
 
 简体中文 · [English](README.en.md)
@@ -18,11 +20,11 @@
 
 ![彩虹边框与光标上方的拾音计时灵动岛示意图](preview.svg)
 
-## 下载 v1.4.2
+## 下载 v1.4.3
 
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
-[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/VoiceGlow-v1.4.2.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/VoiceGlow-v1.4.2.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.2/SHA256SUMS)
+[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/VoiceGlow-v1.4.3.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/VoiceGlow-v1.4.3.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/SHA256SUMS)
 
 1. 打开 DMG 或解压 ZIP，将 VoiceGlow 拖入「应用程序」。从 VoiceFlow 升级时，先关闭旧版的登录启动并退出旧版。首次启动会迁移光效和输入法选择。请在新版中检查登录启动和辅助功能授权。
 2. 打开 VoiceGlow。此版本仅有本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核对来源和校验值，确认信任后在「系统设置 → 隐私与安全性」中选择「仍要打开」。也可从源码构建。
@@ -82,6 +84,8 @@
 
 ## 从源码构建
 
+当前版本采用临时签名。更新后，macOS 可能要求重新授予辅助功能或麦克风权限。Sparkle 签名用于验证下载包，无法替代应用身份签名。发布构建可将 `VOICEGLOW_SIGN_IDENTITY` 设为 Developer ID Application 证书的完整名称，并在后续版本中保持开发团队和应用标识一致。公证需单独完成。
+
 首次构建会下载并核对 Sparkle 2.11.1 的 SHA-256。安装 Xcode Command Line Tools 后，在仓库根目录运行以下命令。
 
 ```sh
@@ -95,4 +99,4 @@ open build/VoiceGlow.app
 
 ## 作者与许可
 
-龚有柴 · v1.4.2 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
+龚有柴 · v1.4.3 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
