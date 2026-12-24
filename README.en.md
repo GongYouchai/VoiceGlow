@@ -20,17 +20,19 @@ The timer stays close to where your words appear. It follows you to a new line, 
 
 ![Illustration of the rainbow border and timer above the caret](preview.en.svg)
 
-## Download v1.4.3
+## Download v1.5
 
 macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
-[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/VoiceGlow-v1.4.3.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/VoiceGlow-v1.4.3.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.4.3/SHA256SUMS)
+[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5/VoiceGlow-v1.5.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5/VoiceGlow-v1.5.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5/SHA256SUMS)
 
 1. If upgrading from VoiceFlow, disable launch at login in the old app and quit it. VoiceGlow imports effect and dictation preferences on first launch. Check launch at login and Accessibility again after upgrading. Open the DMG or extract the ZIP and drag VoiceGlow into Applications.
 2. Launch VoiceGlow. This build is ad-hoc signed and has no Apple notarization. If macOS blocks it, verify the source and checksum first. If you trust the build, use **Open Anyway** in System Settings → Privacy & Security. You can also build from source.
-3. Click the waveform in the menu bar and choose the preview command for a ten-second preview. Orange means preview and green means a selected app is capturing audio. Closing settings leaves VoiceGlow running.
+3. Click the glowing window in the menu bar and choose the preview command for a ten-second preview. Orange means preview and green means a selected app is capturing audio. Closing settings leaves VoiceGlow running.
 
-The settings header shows the Shiba Inu avatar and version. Hover over the waveform to see the version or choose About from its menu.
+<img src="MenuBar.png" alt="VoiceGlow" width="56"> Menu bar icon. An orange dot in the top right indicates an available update.
+
+The settings header shows the app icon and version. The footer pairs the Shiba Inu avatar with the author’s name, GONG YOUCHAI. Hover over the glowing window to see the version or choose About from its menu.
 
 **Accessibility is required for full caret and field tracking.** Use the button in the orange banner to open System Settings and enable VoiceGlow. The banner turns green when access is granted.
 
@@ -67,7 +69,7 @@ The illustration shows full access. Wording varies by macOS version. The effect 
 
 ### VoiceGlow permissions
 
-Choose **Permissions** from the waveform menu. Microphone access is separate and only needed for the sound-reactive effect.
+Choose **Permissions** from the glowing window menu. Microphone access is separate and only needed for the sound-reactive effect.
 
 ![VoiceGlow permissions window](permissions-en.png)
 
@@ -92,4 +94,4 @@ The first check tests matching rules. The second reports current input activity 
 
 ## Author and license
 
-Gong Youchai · v1.4.3 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.
+GONG YOUCHAI · v1.5 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.

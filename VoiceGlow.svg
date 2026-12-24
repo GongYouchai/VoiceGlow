@@ -13,7 +13,7 @@
   <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#a4ceff"/><stop offset="1" stop-color="#35476b"/></linearGradient>
   <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="22"/></filter>
   <filter id="soft" x="-60%" y="-60%" width="220%" height="240%"><feGaussianBlur stdDeviation="12"/></filter>
-  <rect id="window" x="165" y="200" width="694" height="624" rx="118"/>
+  <rect id="window" x="149" y="221" width="726" height="582" rx="111"/>
   <rect id="pill" x="383" y="386" width="394" height="202" rx="101"/>
   <path id="wave" d="M553 466v42m42-62v82m42-106v130m42-95v60m42-46v32"/>
 </defs>
@@ -21,9 +21,9 @@
 <rect x="100" y="100" width="824" height="824" rx="189" fill="url(#body)" stroke="url(#shine)" stroke-width="5"/>
 <use href="#window" fill="url(#glass)"/>
 <use href="#window" fill="none" stroke="url(#rim)" stroke-width="56" filter="url(#glow)"/>
-<use href="#window" fill="none" stroke="url(#rim)" stroke-width="27"/>
+<use href="#window" fill="none" stroke="url(#rim)" stroke-width="32"/>
 <use href="#window" fill="none" stroke="white" opacity=".52" stroke-width="6"/>
-<circle cx="266" cy="285" r="19" fill="#ff6976"/><circle cx="327" cy="285" r="19" fill="#ffca58"/><circle cx="388" cy="285" r="19" fill="#48e8a0"/>
+<circle cx="266" cy="296" r="19" fill="#ff6976"/><circle cx="327" cy="296" r="19" fill="#ffca58"/><circle cx="388" cy="296" r="19" fill="#48e8a0"/>
 <path d="M183 348H841" stroke="#98bcff" stroke-opacity=".27" stroke-width="6"/>
 <use href="#pill" y="18" filter="url(#soft)" opacity=".64"/>
 <use href="#pill" fill="url(#bubble)" stroke="url(#shine)" stroke-width="6"/>
@@ -31,9 +31,9 @@
 <circle cx="470" cy="487" r="31" fill="#41ef9b"/>
 <g fill="none" stroke-linecap="round">
   <use href="#wave" stroke="#24dfff" stroke-width="23" opacity=".65" filter="url(#soft)"/>
-  <use href="#wave" stroke="#58f7ff" stroke-width="22"/>
+  <use href="#wave" stroke="#58f7ff" stroke-width="25"/>
   <path d="M267 684H502" stroke="#7795c4" stroke-width="30"/>
-  <path d="M580 628v112" stroke="#33deff" stroke-width="40" filter="url(#soft)"/>
-  <path d="M580 628v112" stroke="#c2fcff" stroke-width="25"/>
+  <path d="M580 628v108" stroke="#33deff" stroke-width="40" filter="url(#soft)"/>
+  <path d="M580 628v108" stroke="#c2fcff" stroke-width="25"/>
 </g>
 </svg>

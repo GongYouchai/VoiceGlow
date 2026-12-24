@@ -30,8 +30,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>VoiceGlow</string>
 <key>CFBundleIconFile</key><string>VoiceGlow.icns</string>
 <key>CFBundleName</key><string>VoiceGlow</string>
-<key>CFBundleVersion</key><string>8</string>
-<key>CFBundleShortVersionString</key><string>1.4.3</string>
+<key>CFBundleVersion</key><string>9</string>
+<key>CFBundleShortVersionString</key><string>1.5</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSMicrophoneUsageDescription</key><string>声波律动仅在指定输入法使用麦克风时测量音量，不保存音频。</string>
 <key>SUFeedURL</key><string>https://github.com/GongYouchai/VoiceGlow/releases/latest/download/appcast.xml</string>
@@ -57,6 +57,7 @@ for size in 16 32 128 256 512; do
   sips -z "$((size * 2))" "$((size * 2))" VoiceGlow.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/VoiceGlow.icns"
+cp MenuBar.png "$app/Contents/Resources/MenuBar.png"
 cp Shiba.jpg "$app/Contents/Resources/Shiba.jpg"
 export CLANG_MODULE_CACHE_PATH="$PWD/build/cache"
 for arch in arm64 x86_64; do

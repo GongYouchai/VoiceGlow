@@ -527,12 +527,12 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
   func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool,
     forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
     checkItem.title = "更新到 v" + update.displayVersionString + "…"
-    item.button?.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: checkItem.title)
+    item.button?.image = menuIcon(update: true)
     item.button?.toolTip = checkItem.title
   }
   func standardUserDriverWillFinishUpdateSession() {
     checkItem.title = "检查更新…"
-    item.button?.image = NSImage(systemSymbolName: "waveform.circle", accessibilityDescription: "VoiceGlow")
+    item.button?.image = menuIcon()
     item.button?.toolTip = "VoiceGlow v" + version
   }
   @objc private func checkUpdate() {
@@ -544,14 +544,34 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     autoItem.state = updates.updater.automaticallyChecksForUpdates ? .on : .off
   }
 
-  let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+  let item = NSStatusBar.system.statusItem(withLength: 34)
+  private func menuIcon(update: Bool = false) -> NSImage {
+    let size = NSSize(width: 28, height: 20)
+    let window = Bundle.main.image(forResource: "MenuBar")
+    let image = NSImage(size: size, flipped: false) { rect in
+      NSGraphicsContext.current?.imageInterpolation = .high
+      window?.draw(in: rect)
+      if update {
+        NSColor.black.setFill()
+        NSBezierPath(ovalIn: NSMakeRect(19, 11, 9, 9)).fill()
+        NSColor.systemOrange.setFill()
+        NSBezierPath(ovalIn: NSMakeRect(20, 12, 7, 7)).fill()
+      }
+      return true
+    }
+    image.isTemplate = false
+    image.accessibilityDescription = update ? checkItem.title : "VoiceGlow"
+    return image
+  }
   let win = NSWindow(
-    contentRect: NSMakeRect(0, 0, 430, 522), styleMask: [.titled, .closable, .miniaturizable],
+    contentRect: NSMakeRect(0, 0, 430, 578), styleMask: [.titled, .closable, .miniaturizable],
     backing: .buffered, defer: false)
   let position = NSSegmentedControl(
     labels: ["智能", "鼠标", "顶部", "三级定位"], trackingMode: .selectOne, target: nil, action: nil)
   private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
-  private let logo = Bundle.main.image(forResource: "Shiba")
+  private let productIcon = Bundle.main.url(forResource: "VoiceGlow", withExtension: "icns")
+    .flatMap { NSImage(contentsOf: $0) }
+  private let authorImage = Bundle.main.image(forResource: "Shiba")
   private let accessTitle = NSTextField(labelWithString: "")
   private let accessDetail = NSTextField(labelWithString: "")
   private let accessBox = NSBox()
@@ -561,9 +581,9 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     NSApp.activate(ignoringOtherApps: true)
     var options: [NSApplication.AboutPanelOptionKey: Any] = [
       .applicationName: "VoiceGlow", .applicationVersion: version,
-      .credits: NSAttributedString(string: "龚有柴 · Gong Youchai", attributes: [.foregroundColor: NSColor.labelColor])
+      .credits: NSAttributedString(string: "龚有柴 · GONG YOUCHAI", attributes: [.foregroundColor: NSColor.labelColor])
     ]
-    options[.applicationIcon] = NSApp.applicationIconImage
+    options[.applicationIcon] = productIcon
     NSApp.orderFrontStandardAboutPanel(options: options)
   }
   private func updateAccess(_ trusted: Bool) {
@@ -707,8 +727,7 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     where other.processIdentifier != ProcessInfo.processInfo.processIdentifier
       && other.bundleURL?.lastPathComponent == "VoiceGlow.app"
     { other.terminate() }
-    item.button?.image = NSImage(
-      systemSymbolName: "waveform.circle", accessibilityDescription: "VoiceGlow")
+    item.button?.image = menuIcon()
     item.button?.toolTip = "VoiceGlow v\(version)"
     let menu = NSMenu()
     menu.addItem(withTitle: "光效设置…", action: #selector(show), keyEquivalent: ",").target = self
@@ -734,13 +753,26 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
       v.frame = NSMakeRect(x, y, w, h)
       win.contentView?.addSubview(v)
     }
+    let appIcon = NSImageView()
+    appIcon.image = productIcon
+    appIcon.imageScaling = .scaleProportionallyUpOrDown
+    put(appIcon, 18, 445, 64, 64)
     let avatar = NSImageView()
-    avatar.image = logo
+    avatar.image = authorImage
     avatar.imageScaling = .scaleProportionallyUpOrDown
     avatar.wantsLayer = true
-    avatar.layer?.cornerRadius = 25
+    avatar.layer?.cornerRadius = 14
     avatar.layer?.masksToBounds = true
-    put(avatar, 26, 452, 50, 50)
+    let divider = NSBox()
+    divider.boxType = .separator
+    put(divider, 26, 54, 378, 2)
+    let author = NSTextField(labelWithString: "GONG YOUCHAI")
+    author.font = .systemFont(ofSize: 12, weight: .semibold)
+    author.textColor = .secondaryLabelColor
+    author.sizeToFit()
+    let left = floor((430 - author.frame.width - 36) / 2)
+    put(avatar, left, 13, 28, 28)
+    put(author, left + 36, 18, author.frame.width, 18)
     let brand = NSTextField(labelWithString: "VoiceGlow")
     brand.font = .systemFont(ofSize: 22, weight: .bold)
     put(brand, 87, 464, 124, 28)
@@ -804,6 +836,9 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     status.textColor = .secondaryLabelColor
     put(status, 26, 26, 235, 22)
     put(NSButton(title: "预览 10 秒", target: self, action: #selector(preview)), 274, 19, 134, 36)
+    for view in win.contentView!.subviews where view !== avatar && view !== author && view !== divider {
+      view.frame.origin.y += 56
+    }
     let timer = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.tick() }
     RunLoop.main.add(timer, forMode: .common)
     if CommandLine.arguments.contains("--permissions") { showPermissions(); return }
