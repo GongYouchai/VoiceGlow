@@ -22,6 +22,8 @@
 
 ## 下载 v1.5.2
 
+> **辅助功能只需开启一次，后续正常更新通常无需重复授权。** 实测通过应用内更新从 v1.5.1 升至 v1.5.2 后，VoiceGlow 重启时仍显示绿色的「辅助功能已开启」。
+
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
 [下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/VoiceGlow-v1.5.2.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/VoiceGlow-v1.5.2.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/SHA256SUMS)
@@ -40,7 +42,7 @@
 
 ## 应用内更新
 
-从 VoiceFlow 或 VoiceGlow v1.4 升级需要手动安装一次。自 v1.4.1 起，VoiceGlow 默认每天检查新版。点菜单栏白底黑色声波图标 → **检查更新…** 可随时检查，也可取消勾选「自动检查更新」。发现新版时，按提示安装并重新启动，无需手动解压或替换应用。macOS 可能要求管理员授权，更新后请确认辅助功能是否仍然开启。
+从 VoiceFlow 或 VoiceGlow v1.4 升级需要手动安装一次。自 v1.4.1 起，VoiceGlow 默认每天检查新版。点菜单栏白底黑色声波图标 → **检查更新…** 可随时检查，也可取消勾选「自动检查更新」。发现新版时，按提示安装并重新启动，无需手动解压或替换应用。安装更新时，macOS 可能要求管理员批准。
 
 更新使用 [Sparkle](https://sparkle-project.org/) 验证更新清单与 ZIP 的签名。请将应用放入「应用程序」后再更新。
 

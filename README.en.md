@@ -22,6 +22,8 @@ The timer stays close to where your words appear. It follows you to a new line, 
 
 ## Download v1.5.2
 
+> **Enable Accessibility once. Routine updates should keep it enabled.** In our test, we updated from v1.5.1 to v1.5.2 using the in-app updater. After relaunch, the Accessibility indicator stayed green without another permission prompt.
+
 macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
 [DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/VoiceGlow-v1.5.2.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/VoiceGlow-v1.5.2.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/SHA256SUMS)
@@ -38,7 +40,7 @@ The settings banner pairs the VoiceGlow name and version with a glowing waveform
 
 ## In-app updates
 
-Upgrading from VoiceFlow or VoiceGlow v1.4 requires a manual install. Starting with v1.4.1, VoiceGlow checks daily by default. Click the menu bar icon and choose the update command above About to check now. The checkbox below the command toggles automatic checks. Follow the prompts to install and relaunch. macOS may require administrator approval. Check Accessibility after updating.
+Upgrading from VoiceFlow or VoiceGlow v1.4 requires a manual install. Starting with v1.4.1, VoiceGlow checks daily by default. Click the menu bar icon and choose the update command above About to check now. The checkbox below the command toggles automatic checks. Follow the prompts to install and relaunch. macOS may require administrator approval.
 
 [Sparkle](https://sparkle-project.org/) verifies the signed feed and ZIP. Move VoiceGlow into Applications before updating.
 
