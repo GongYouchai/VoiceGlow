@@ -8,7 +8,7 @@ if [[ -n "$identity" ]]; then
 fi
 ./build.sh
 cd build
-name=VoiceGlow-v1.5.2
+name=VoiceGlow-v1.5.3
 notarize() {
   xcrun notarytool submit "$1" --keychain-profile "$profile" --wait
   xcrun stapler staple "$2"

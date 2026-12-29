@@ -49,7 +49,7 @@ func migratePreferences(_ defaults: UserDefaults) {
   }
   defaults.set(true, forKey: "didMigrateToVoiceGlow")
 }
-if !CommandLine.arguments.contains("--test-rules") && !CommandLine.arguments.contains("--permissions") {
+if !CommandLine.arguments.contains("--test-rules") {
   migratePreferences(.standard)
 }
 
@@ -137,6 +137,19 @@ if CommandLine.arguments.contains("--test-rules") {
   precondition(samples.count == 2)
   precondition(!listening(ids) { samples.removeFirst() })
   precondition(samples.isEmpty)
+  let screen = CGRect(x: -1440, y: -200, width: 1440, height: 900)
+  for y in [40.0, 450, 833] {
+    let home = CGPoint(x: 720, y: y)
+    let cursor = CGPoint(x: screen.minX + 720, y: screen.minY + y)
+    let moved = avoidPointer(home, screen, cursor)
+    precondition(moved.y == y && abs(moved.x - home.x) >= 216)
+    let narrow = CGRect(x: 0, y: 0, width: 320, height: 900)
+    let center = CGPoint(x: 160, y: y)
+    let shifted = avoidPointer(center, narrow, center)
+    precondition(abs(shifted.y - y) >= 60 && (34...846).contains(shifted.y))
+    precondition(avoidPointer(home, screen, .zero) == home)
+  }
+  print("PASS: island avoids pointer at both edges and on offset displays")
   print("PASS: CoreSpeech coexistence, call priority and snapshot retries")
   print("PASS: \(ids.count) presets, concurrent input and call exclusions")
   exit(0)
@@ -286,12 +299,26 @@ func caret(
   }
   return nil
 }
+// Test the preferred position, not the last displayed one, to avoid bouncing.
+func avoidPointer(_ home: CGPoint, _ screen: CGRect, _ mouse: CGPoint) -> CGPoint {
+  guard screen.contains(mouse) else { return home }
+  let x = mouse.x - screen.minX, y = mouse.y - screen.minY
+  guard abs(home.x - x) < 108, abs(home.y - y) < 34 else { return home }
+  // Prefer a stable sideways step so the pill stays off the typing line.
+  if home.x + 222 <= screen.width - 108 { return CGPoint(x: home.x + 222, y: home.y) }
+  if home.x - 222 >= 108 { return CGPoint(x: home.x - 222, y: home.y) }
+  let below = home.y - 76, above = home.y + 76
+  let goUp = below < 34 || (above <= screen.height - 54 && y < home.y)
+  return CGPoint(x: home.x, y: goUp ? above : below)
+}
+
 final class Border: NSPanel {
   let timerLabel = CATextLayer()
   let pill = CALayer()
   let dot = CALayer()
   var lastMove = Date.distantPast
-  func follow(_ target: CGRect?, demo: Bool, seconds: Int, source: String) {
+  private var avoiding = false
+  func follow(_ target: CGRect?, mouse: CGPoint, demo: Bool, seconds: Int, source: String) {
     guard pill.superlayer != nil else { return }
     let b = frame
     var p = CGPoint(x: b.width / 2, y: b.height - 67)
@@ -301,13 +328,19 @@ final class Border: NSPanel {
       p.y = above > b.height - 55 ? t.minY - b.minY - (t.width > 60 ? 32 : 60) : above
       p.y = max(34, min(b.height - 54, p.y))
     }
+    let home = p
+    p = avoidPointer(home, b, mouse)
+    let wasAvoiding = avoiding
+    avoiding = p != home
     let fresh = pill.position == .zero
     let moved = hypot(pill.position.x - p.x, pill.position.y - p.y) > 1
     if moved && !fresh { lastMove = Date() }
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     if fresh || moved {
-      if !fresh && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      if avoiding || wasAvoiding {
+        pill.removeAnimation(forKey: "follow")
+      } else if !fresh && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
         let a = CABasicAnimation(keyPath: "position")
         a.fromValue = pill.presentation()?.position ?? pill.position
         a.toValue = p
@@ -332,7 +365,8 @@ final class Border: NSPanel {
     hasShadow = false
     ignoresMouseEvents = true
     hidesOnDeactivate = false
-    level = .screenSaver
+    // Stay above document windows but below native menus and popovers.
+    level = .floating
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
     contentView?.wantsLayer = true
   }
@@ -421,7 +455,7 @@ final class Border: NSPanel {
       pill.sublayers = nil
       pill.bounds = CGRect(x: 0, y: 0, width: 188, height: 40)
       pill.position = .zero
-      pill.backgroundColor = NSColor.black.cgColor
+      pill.backgroundColor = NSColor.black.withAlphaComponent(0.88).cgColor
       pill.cornerRadius = 20
       root.addSublayer(pill)
       dot.frame = CGRect(x: 16, y: 16, width: 8, height: 8)
@@ -563,6 +597,43 @@ final class VoiceBanner: NSView {
   }
 }
 
+final class PermissionRow: NSView {
+  private let status = NSTextField(labelWithString: "✓ 已授权")
+  private let button: NSButton
+  private var granted: Bool?
+
+  init(_ title: String, _ detail: String, target: AnyObject, action: Selector) {
+    button = NSButton(title: "前往授权…", target: target, action: action)
+    super.init(frame: NSRect(x: 0, y: 0, width: 382, height: 54))
+    let name = NSTextField(labelWithString: title)
+    name.font = .boldSystemFont(ofSize: 14)
+    name.frame = NSRect(x: 12, y: 27, width: 240, height: 19)
+    let info = NSTextField(labelWithString: detail)
+    info.font = .systemFont(ofSize: 12)
+    info.frame = NSRect(x: 12, y: 7, width: 246, height: 18)
+    status.font = .boldSystemFont(ofSize: 13)
+    status.alignment = .right
+    status.frame = NSRect(x: 254, y: 17, width: 110, height: 20)
+    button.frame = NSRect(x: 260, y: 11, width: 112, height: 32)
+    button.setAccessibilityLabel("授权" + title)
+    for view in [name, info, status, button] { addSubview(view) }
+  }
+  required init?(coder: NSCoder) { fatalError() }
+
+  func refresh(_ authorized: Bool) {
+    guard granted != authorized else { return }
+    granted = authorized
+    button.isHidden = authorized
+    status.isHidden = !authorized
+    needsDisplay = true
+  }
+  override func draw(_ dirtyRect: NSRect) {
+    let color = granted == true ? NSColor.systemGreen : .systemOrange
+    color.withAlphaComponent(0.13).setFill()
+    NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill()
+  }
+}
+
 final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
   private lazy var updates = SPUStandardUpdaterController(
     startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self)
@@ -610,7 +681,7 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     return image
   }
   let win = NSWindow(
-    contentRect: NSMakeRect(0, 0, 430, 630), styleMask: [.titled, .closable, .miniaturizable],
+    contentRect: NSMakeRect(0, 0, 430, 666), styleMask: [.titled, .closable, .miniaturizable],
     backing: .buffered, defer: false)
   let position = NSSegmentedControl(
     labels: ["智能", "鼠标", "顶部", "三级定位"], trackingMode: .selectOne, target: nil, action: nil)
@@ -618,11 +689,10 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
   private let productIcon = Bundle.main.url(forResource: "VoiceGlow", withExtension: "icns")
     .flatMap { NSImage(contentsOf: $0) }
   private let authorImage = Bundle.main.image(forResource: "Shiba")
-  private let accessTitle = NSTextField(labelWithString: "")
-  private let accessDetail = NSTextField(labelWithString: "")
-  private let accessBox = NSBox()
-  private var lastTrust: Bool?
-  private let accessMenu = NSMenuItem(title: "开启辅助功能…", action: #selector(authorize), keyEquivalent: "")
+  private lazy var accessibilityRow = PermissionRow("辅助功能", "让灵动岛跟随文字光标和输入框",
+    target: self, action: #selector(authorize))
+  private lazy var microphoneRow = PermissionRow("麦克风", "仅「声波律动」需要，用于测量音量",
+    target: self, action: #selector(authorizeMic))
   @objc func about() {
     NSApp.activate(ignoringOtherApps: true)
     var options: [NSApplication.AboutPanelOptionKey: Any] = [
@@ -633,48 +703,10 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     NSApp.orderFrontStandardAboutPanel(options: options)
   }
   private func updateAccess(_ trusted: Bool) {
-    guard lastTrust != trusted else { return }
-    lastTrust = trusted
-    accessMenu.isHidden = trusted
-    permission.isHidden = trusted
-    accessBox.fillColor = (trusted ? NSColor.systemGreen : .systemOrange).withAlphaComponent(0.13)
-    accessTitle.stringValue = trusted ? "✓  辅助功能已开启" : "⚠︎  完整功能需要开启辅助功能"
-    accessDetail.stringValue = trusted ? "可跟随文字光标和输入框" : "未开启时无法跟随光标和输入框"
+    accessibilityRow.refresh(trusted)
+    microphoneRow.refresh(AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
   }
   let hint = NSTextField(labelWithString: "")
-  private var guide: NSWindow?
-  @objc func showPermissions() {
-    let en = !(Locale.preferredLanguages.first ?? "en").hasPrefix("zh")
-    let panel = NSWindow(contentRect: NSMakeRect(0,0,510,258), styleMask: [.titled,.closable],
-      backing: .buffered, defer: false)
-    panel.title = en ? "VoiceGlow · Permissions" : "VoiceGlow · 权限设置"
-    panel.isReleasedWhenClosed = false
-    func label(_ text: String, _ y: CGFloat, _ bold: Bool = false) {
-      let view = NSTextField(labelWithString: text)
-      view.font = bold ? .boldSystemFont(ofSize: 15) : .systemFont(ofSize: 13)
-      if !bold { view.textColor = .secondaryLabelColor }
-      view.frame = NSMakeRect(24,y,466,21)
-      panel.contentView?.addSubview(view)
-    }
-    label(en ? "System Settings → Privacy & Security" : "系统设置 → 隐私与安全性", 215,true)
-    label(en ? "Enable both for all effects. Basic borders need neither." : "完整体验请开启以下两项。基础边框无需授权。",191)
-    for i in 0...1 {
-      let ax = i == 0
-      let y: CGFloat = ax ? 130 : 52
-      label(ax ? (en ? "Accessibility" : "辅助功能") : (en ? "Microphone" : "麦克风"),y,true)
-      label(ax ? (en ? "Follow the text cursor and focused field." : "跟随文字光标和当前输入框。") :
-        (en ? "Measure volume for the sound-reactive border." : "让「声波律动」边框随音量变化。"),y-24)
-      let button = NSButton(title: en ? "Set up…" : "前往授权…", target:self,
-        action: ax ? #selector(authorize) : #selector(authorizeMic))
-      button.frame = NSMakeRect(372,y-10,115,32)
-      panel.contentView?.addSubview(button)
-    }
-    guide?.close()
-    guide = panel
-    panel.center()
-    NSApp.activate(ignoringOtherApps:true)
-    panel.makeKeyAndOrderFront(nil)
-  }
   @objc func authorizeMic() {
     if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
       AVCaptureDevice.requestAccess(for: .audio) { _ in }
@@ -682,7 +714,6 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
       NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
     }
   }
-  let permission = NSButton(title: "开启辅助功能…", target: nil, action: nil)
   @objc func authorize() {
     NSWorkspace.shared.open(
       URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
@@ -777,9 +808,6 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     item.button?.toolTip = "VoiceGlow v\(version)"
     let menu = NSMenu()
     menu.addItem(withTitle: "光效设置…", action: #selector(show), keyEquivalent: ",").target = self
-    accessMenu.target = self
-    menu.addItem(accessMenu)
-    menu.addItem(withTitle: "权限设置… / Permissions", action: #selector(showPermissions), keyEquivalent: "").target = self
     menu.addItem(withTitle: "预览 10 秒", action: #selector(preview), keyEquivalent: "").target = self
     menu.addItem(.separator())
     checkItem.target = self
@@ -800,7 +828,7 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
       win.contentView?.addSubview(v)
     }
     let banner = VoiceBanner()
-    put(banner, 24, 450, 382, 110)
+    put(banner, 24, 486, 382, 110)
     let avatar = NSImageView()
     avatar.image = authorImage
     avatar.imageScaling = .scaleProportionallyUpOrDown
@@ -829,21 +857,15 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     badge.sizeToFit()
     badge.frame.origin = NSPoint(x: 22, y: 27)
     banner.addSubview(badge)
-    accessBox.boxType = .custom
-    accessBox.borderWidth = 0
-    accessBox.cornerRadius = 10
-    put(accessBox, 24, 372, 382, 64)
-    accessTitle.font = .boldSystemFont(ofSize: 14)
-    put(accessTitle, 36, 405, 227, 21)
-    accessDetail.font = .systemFont(ofSize: 12)
-    put(accessDetail, 36, 382, 227, 20)
+    put(accessibilityRow, 24, 420, 382, 54)
+    put(microphoneRow, 24, 360, 382, 54)
     updateAccess(AXIsProcessTrusted())
     if !defaults.bool(forKey: "v3") {
       defaults.set(3, forKey: "effect")
       defaults.set(true, forKey: "v3")
     }
     effects.addItems(withTitles: [
-      "呼吸灯", "跑马灯", "彩虹", "流星", "极光", "能量波", "双向追逐", "霓虹常亮", "声波律动（需麦克风权限）", "扫描光",
+      "呼吸灯", "跑马灯", "彩虹", "流星", "极光", "能量波", "双向追逐", "霓虹常亮", "声波律动", "扫描光",
     ])
     effects.selectItem(at: defaults.integer(forKey: "effect"))
     scope.selectedSegment = defaults.integer(forKey: "scope")
@@ -856,11 +878,6 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     put(picker, 108, 324, 298, 32)
     put(position, 108, 182, 298, 32)
     put(NSTextField(labelWithString: "岛的位置"), 26, 186, 80, 22)
-    permission.frame = NSMakeRect(254, 387, 145, 34)
-    permission.bezelColor = .controlAccentColor
-    permission.target = self
-    permission.action = #selector(authorize)
-    win.contentView?.addSubview(permission)
     for c in [effects as NSControl, scope, island, position] {
       c.target = self
       c.action = #selector(change)
@@ -890,7 +907,6 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     }
     let timer = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.tick() }
     RunLoop.main.add(timer, forMode: .common)
-    if CommandLine.arguments.contains("--permissions") { showPermissions(); return }
     updates.startUpdater()
     autoItem.state = updates.updater.automaticallyChecksForUpdates ? .on : .off
     if NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword: keyAEPropData)?
@@ -970,6 +986,7 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     if on && !lastOn { began = Date() }
     lastOn = on
     let useMeter = on && effects.indexOfSelectedItem == 8
+      && (demo || AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
     if !useMeter || demo {
       meter?.stop()
       meter = nil
@@ -989,7 +1006,7 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     updateAccess(trusted)
     let note =
       smart
-      ? (trusted ? "已授权 · 优先跟随输入光标" : (strict ? "未授权 · 暂时固定在顶部" : "未授权 · 当前跟随鼠标"))
+      ? (trusted ? "优先跟随输入光标" : (strict ? "未授权 · 暂时固定在顶部" : "未授权 · 当前跟随鼠标"))
       : (island.state == .off ? "灵动岛已关闭" : position.selectedSegment == 1 ? "灵动岛跟随鼠标" : "灵动岛固定在屏幕顶部")
     if hint.stringValue != note { hint.stringValue = note }
     position.isEnabled = island.state == .on
@@ -1024,7 +1041,7 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
         borders.count == 1 || panel.frame.contains(point) ? effects.indexOfSelectedItem : -1,
         island: island.state == .on, demo: demo, level: power)
       panel.follow(
-        panel.frame.contains(point) ? target : nil, demo: demo,
+        panel.frame.contains(point) ? target : nil, mouse: mouse, demo: demo,
         seconds: max(0, Int(Date().timeIntervalSince(began))), source: source)
       if !panel.isVisible { panel.orderFrontRegardless() }
     }

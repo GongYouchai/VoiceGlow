@@ -16,17 +16,19 @@ Write on the left display while reading on the right. The left border animates w
 
 The timer stays close to where your words appear. It follows you to a new line, back to an earlier paragraph, or across to another display. Near the top edge, it shifts below the cursor so you can keep reading while checking the recording time.
 
+**The timer steps aside** when the pointer approaches and returns when it moves away. Native menus appear above the timer. Its background is slightly translucent and clicks pass through.
+
 **To try both features**, [enable Accessibility](#verify-accessibility-access), select all displays in effect settings, turn on the floating timer and choose three-level tracking. If an app doesn’t report the cursor position, the timer follows the input field or falls back to the top of the screen.
 
 ![Illustration of the rainbow border and timer above the caret](preview.en.svg)
 
-## Download v1.5.2
+## Download v1.5.3
 
 > **Enable Accessibility once. Routine updates should keep it enabled.** In our test, we updated from v1.5.1 to v1.5.2 using the in-app updater. After relaunch, the Accessibility indicator stayed green without another permission prompt.
 
 macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
-[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/VoiceGlow-v1.5.2.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/VoiceGlow-v1.5.2.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/SHA256SUMS)
+[DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.3/VoiceGlow-v1.5.3.dmg) · [ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.3/VoiceGlow-v1.5.3.zip) · [SHA-256 checksums](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.3/SHA256SUMS)
 
 1. If upgrading from VoiceFlow, disable launch at login in the old app and quit it. VoiceGlow imports effect and dictation preferences on first launch. Check launch at login and Accessibility again after upgrading. Open the DMG or extract the ZIP and drag VoiceGlow into Applications.
 2. Launch VoiceGlow. Official builds use Developer ID signing. Both the app and DMG include Apple notarization tickets. When upgrading from v1.5 or earlier, macOS may ask you to grant Accessibility or Microphone access again.
@@ -36,7 +38,7 @@ macOS 14.4 or later on Apple Silicon or Intel. The app interface is in Chinese.
 
 The settings banner pairs the VoiceGlow name and version with a glowing waveform. The footer pairs the Shiba Inu avatar with the author’s name, GONG YOUCHAI. Hover over the black-on-white waveform icon to see the version or choose About from its menu.
 
-**Accessibility is required for full caret and field tracking.** Use the button in the orange banner to open System Settings and enable VoiceGlow. The banner turns green when access is granted.
+**Accessibility is required for full caret and field tracking.** Use the button in the first permission row to open System Settings and enable VoiceGlow. The row turns green and shows a checkmark once granted.
 
 ## In-app updates
 
@@ -63,7 +65,7 @@ Muted calls, listen-only meetings and meeting recordings inside a selected clien
 
 1. Open System Settings → Privacy & Security → Accessibility and enable **VoiceGlow**. If missing, use the plus button to add it from Applications.
 2. If macOS shows the warning below, read each item. **All five buttons say Revoke when all five are allowed. Leave them as shown.** These capabilities include access to sensitive data and keystrokes. Only choose the override at the bottom left if you trust this build and accept the risks. Otherwise choose Cancel and use basic borders.
-3. Return to VoiceGlow and look for the green confirmation banner. Start a ten-second preview, switch back to a text field and move the caret to check tracking.
+3. Return to VoiceGlow and look for a green Accessibility row with a checkmark. Start a ten-second preview, switch back to a text field and move the caret to check tracking.
 
 <img src="accessibility-en.svg" width="600" alt="Illustration of the macOS warning with five Revoke buttons and the override at bottom left">
 
@@ -71,9 +73,7 @@ The illustration shows full access. Wording varies by macOS version. The effect 
 
 ### VoiceGlow permissions
 
-Choose **Permissions** from the black-on-white waveform icon menu. Microphone access is separate and only needed for the sound-reactive effect.
-
-![VoiceGlow permissions window](permissions-en.png)
+Open the first item in the menu bar menu to see both permissions in the main settings window. The first row shows Accessibility and the second shows Microphone. A green checkmark replaces each button when access is granted.
 
 - Basic borders need neither permission. Accessibility lets the timer follow the caret or field. Pointer and screen-top modes are also available.
 - Only the sound-reactive effect uses microphone access to measure volume. Audio goes to /dev/null. VoiceGlow does not save recordings, upload audio or typed text, or transcribe speech. Update checks and downloads connect to GitHub.
@@ -96,4 +96,4 @@ The first check tests matching rules. The second reports current input activity 
 
 ## Author and license
 
-GONG YOUCHAI · v1.5.2 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.
+GONG YOUCHAI · v1.5.3 uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), which excludes Anthropic and related parties defined in the license. This is source-available software outside the OSI Open Source Definition. [v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) retains its original MIT license.
