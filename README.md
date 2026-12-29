@@ -22,13 +22,13 @@
 
 ![彩虹边框与光标上方的拾音计时灵动岛示意图](preview.svg)
 
-## 下载 v1.5.3
+## 下载 v1.5.4
 
-> **辅助功能只需开启一次，后续正常更新通常无需重复授权。** 实测通过应用内更新从 v1.5.1 升至 v1.5.2 后，VoiceGlow 重启时仍显示绿色的「辅助功能已开启」。
+> **辅助功能只需开启一次，后续正常更新通常无需重复授权。** 实测通过应用内更新从 v1.5.1 升至 v1.5.2 后，VoiceGlow 重启后保留了辅助功能权限。
 
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
-[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.3/VoiceGlow-v1.5.3.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.3/VoiceGlow-v1.5.3.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.3/SHA256SUMS)
+[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.4/VoiceGlow-v1.5.4.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.4/VoiceGlow-v1.5.4.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.4/SHA256SUMS)
 
 1. 打开 DMG 或解压 ZIP，将 VoiceGlow 拖入「应用程序」。从 VoiceFlow 升级时，先关闭旧版的登录启动并退出旧版。首次启动会迁移光效和输入法选择。请在新版中检查登录启动和辅助功能授权。
 2. 打开 VoiceGlow。正式版使用 Developer ID 签名，应用和 DMG 均通过 Apple 公证并附带公证票据。从 v1.5 或更早版本首次升级时，macOS 可能要求重新授予辅助功能或麦克风权限。
@@ -38,9 +38,11 @@
 
 窗口顶部的彩色声波横幅显示 VoiceGlow 和版本号，底部是柴犬头像与作者署名 GONG YOUCHAI。将鼠标悬停在菜单栏白底黑色声波图标上也能查看版本，点开菜单可选择「关于 VoiceGlow」。
 
-**完整的光标和输入框跟随功能需要辅助功能权限。** 打开「光效设置」，点击「辅助功能」右侧的「前往授权…」，在系统设置中打开 VoiceGlow。授权后该行会变绿并显示「✓ 已授权」。
+**完整的光标和输入框跟随功能需要辅助功能权限。** 打开「光效设置」，点击「辅助功能」右侧的「前往授权」，在系统设置中打开 VoiceGlow。授权后，提示会收起，窗口底部显示绿色勾选和「辅助功能已授权」。
 
-<img src="settings-zh-Hans.png" width="430" alt="VoiceGlow 设置与辅助功能提示">
+| 未授权时的界面示例 | 两项均已授权 |
+| --- | --- |
+| <img src="settings-pending-zh-Hans.png" width="360" alt="顶部显示辅助功能与可选的麦克风授权入口"> | <img src="settings-zh-Hans.png" width="360" alt="窗口底部显示两项绿色勾选"> |
 
 ## 应用内更新
 
@@ -72,7 +74,7 @@
 
 1. 在「系统设置 → 隐私与安全性 → 辅助功能」中打开 **VoiceGlow**。如果列表里没有它，点「+」从「应用程序」添加。
 2. 如果出现下图的系统警告，请先逐项阅读。**图中五项全部显示「撤销」，表示五项都已允许。不要再点「撤销」。** 这是系统列出的广泛访问能力，包括敏感数据和键盘输入。只有在信任此版本并接受全部风险时，才按图中状态选择左下角「允许系统与 App 保护覆盖」。不接受可点「取消」并使用基础边框。
-3. 返回 VoiceGlow，确认「辅助功能」一行变绿并显示「✓ 已授权」。在文本框内移动光标，点击「预览 10 秒」后切回文本框，灵动岛显示「字」表示定位到了文字光标。
+3. 返回 VoiceGlow，确认底部显示「辅助功能已授权」和绿色勾选。在文本框内移动光标，点击「预览 10 秒」后切回文本框，灵动岛显示「字」表示定位到了文字光标。
 
 <img src="accessibility-zh-Hans.svg" width="600" alt="macOS 系统警告示意图，五项均显示撤销，左下角为允许系统与 App 保护覆盖">
 
@@ -80,7 +82,7 @@
 
 ### VoiceGlow 权限设置
 
-点击菜单栏白底黑色声波图标 → **光效设置**。窗口顶部会分别显示辅助功能和麦克风的授权状态。仅使用「声波律动」时需要开启麦克风。
+点击菜单栏白底黑色声波图标 → **光效设置**。顶部只显示尚未授权的项目，已授权的项目会移至底部。两项都授权后，窗口自动缩短。麦克风是可选项，只有「声波律动」需要它。
 
 基础光效无需麦克风或辅助功能权限。光标和输入框定位需要为 VoiceGlow 单独开启「辅助功能」。部分应用无法提供光标坐标，可改用鼠标模式。设置中的「测试定位」可在两分钟内查看微信和 Chrome 的定位结果。
 
@@ -103,4 +105,4 @@ open build/VoiceGlow.app
 
 ## 作者与许可
 
-龚有柴 · v1.5.3 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
+龚有柴 · v1.5.4 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。

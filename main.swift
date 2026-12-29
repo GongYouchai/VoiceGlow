@@ -149,6 +149,13 @@ if CommandLine.arguments.contains("--test-rules") {
     precondition(abs(shifted.y - y) >= 60 && (34...846).contains(shifted.y))
     precondition(avoidPointer(home, screen, .zero) == home)
   }
+  for ax in [false, true] {
+    for mic in [false, true] {
+      let layout = PermissionState(accessibility: ax, microphone: mic)
+      precondition(layout.height == (ax && mic ? 576 : (ax || mic ? 638 : 660)))
+    }
+  }
+  print("PASS: four permission layouts")
   print("PASS: island avoids pointer at both edges and on offset displays")
   print("PASS: CoreSpeech coexistence, call priority and snapshot retries")
   print("PASS: \(ids.count) presets, concurrent input and call exclusions")
@@ -597,41 +604,62 @@ final class VoiceBanner: NSView {
   }
 }
 
-final class PermissionRow: NSView {
-  private let status = NSTextField(labelWithString: "✓ 已授权")
-  private let button: NSButton
-  private var granted: Bool?
+struct PermissionState: Equatable {
+  let accessibility: Bool
+  let microphone: Bool
+  var pending: Int { (accessibility ? 0 : 1) + (microphone ? 0 : 1) }
+  var footerHeight: CGFloat { pending == 2 ? 56 : 84 }
+  var promptHeight: CGFloat { CGFloat(pending) * 50 }
+  var bannerY: CGFloat { footerHeight + 368 + promptHeight + (pending == 0 ? 0 : 12) }
+  var height: CGFloat { bannerY + 124 }
+}
 
-  init(_ title: String, _ detail: String, target: AnyObject, action: Selector) {
-    button = NSButton(title: "前往授权…", target: target, action: action)
-    super.init(frame: NSRect(x: 0, y: 0, width: 382, height: 54))
+final class PermissionRow: NSView {
+  let confirmation = NSView()
+
+  init(_ title: String, _ detail: String, optional: Bool = false, target: AnyObject, action: Selector) {
+    super.init(frame: NSRect(x: 0, y: 0, width: 382, height: 50))
+    let icon = NSImageView(frame: NSRect(x: 12, y: 11, width: 28, height: 28))
+    icon.wantsLayer = true
+    icon.layer?.backgroundColor = NSColor.systemOrange.cgColor
+    icon.layer?.cornerRadius = 7
+    icon.image = NSImage(systemSymbolName: optional ? "mic.fill" : "figure.arms.open",
+                         accessibilityDescription: nil)
+    icon.symbolConfiguration = .init(pointSize: 16, weight: .medium)
+    icon.contentTintColor = .white
     let name = NSTextField(labelWithString: title)
     name.font = .boldSystemFont(ofSize: 14)
-    name.frame = NSRect(x: 12, y: 27, width: 240, height: 19)
+    name.frame = NSRect(x: 50, y: 25, width: 200, height: 19)
+    if optional {
+      let note = NSTextField(labelWithString: "可选")
+      note.font = .systemFont(ofSize: 11)
+      note.textColor = .secondaryLabelColor
+      note.frame = NSRect(x: 101, y: 26, width: 50, height: 16)
+      addSubview(note)
+    }
     let info = NSTextField(labelWithString: detail)
     info.font = .systemFont(ofSize: 12)
-    info.frame = NSRect(x: 12, y: 7, width: 246, height: 18)
-    status.font = .boldSystemFont(ofSize: 13)
-    status.alignment = .right
-    status.frame = NSRect(x: 254, y: 17, width: 110, height: 20)
-    button.frame = NSRect(x: 260, y: 11, width: 112, height: 32)
+    info.textColor = .secondaryLabelColor
+    info.frame = NSRect(x: 50, y: 6, width: 216, height: 18)
+    let button = NSButton(title: "前往授权", target: target, action: action)
+    button.frame = NSRect(x: 274, y: 9, width: 100, height: 32)
+    if !optional { button.bezelColor = .controlAccentColor }
     button.setAccessibilityLabel("授权" + title)
-    for view in [name, info, status, button] { addSubview(view) }
+    for view in [icon, name, info, button] { addSubview(view) }
+
+    let check = NSImageView(frame: NSRect(x: 0, y: 2, width: 14, height: 16))
+    check.image = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)
+    check.contentTintColor = .systemGreen
+    let label = NSTextField(labelWithString: title + "已授权")
+    label.font = .systemFont(ofSize: 11)
+    label.textColor = .secondaryLabelColor
+    label.sizeToFit()
+    label.frame.origin = NSPoint(x: 17, y: floor((20 - label.frame.height) / 2))
+    confirmation.frame.size = NSSize(width: label.frame.maxX, height: 20)
+    confirmation.addSubview(check)
+    confirmation.addSubview(label)
   }
   required init?(coder: NSCoder) { fatalError() }
-
-  func refresh(_ authorized: Bool) {
-    guard granted != authorized else { return }
-    granted = authorized
-    button.isHidden = authorized
-    status.isHidden = !authorized
-    needsDisplay = true
-  }
-  override func draw(_ dirtyRect: NSRect) {
-    let color = granted == true ? NSColor.systemGreen : .systemOrange
-    color.withAlphaComponent(0.13).setFill()
-    NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill()
-  }
 }
 
 final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
@@ -689,9 +717,15 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
   private let productIcon = Bundle.main.url(forResource: "VoiceGlow", withExtension: "icns")
     .flatMap { NSImage(contentsOf: $0) }
   private let authorImage = Bundle.main.image(forResource: "Shiba")
-  private lazy var accessibilityRow = PermissionRow("辅助功能", "让灵动岛跟随文字光标和输入框",
+  private let banner = VoiceBanner()
+  private let prompt = NSBox()
+  private let promptDivider = NSBox()
+  private let divider = NSBox()
+  private let settings = NSView(frame: NSRect(x: 0, y: 0, width: 430, height: 356))
+  private var lastPermissions: PermissionState?
+  private lazy var accessibilityRow = PermissionRow("辅助功能", "让灵动岛跟随输入光标",
     target: self, action: #selector(authorize))
-  private lazy var microphoneRow = PermissionRow("麦克风", "仅「声波律动」需要，用于测量音量",
+  private lazy var microphoneRow = PermissionRow("麦克风", "仅用于声波律动", optional: true,
     target: self, action: #selector(authorizeMic))
   @objc func about() {
     NSApp.activate(ignoringOtherApps: true)
@@ -703,8 +737,43 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     NSApp.orderFrontStandardAboutPanel(options: options)
   }
   private func updateAccess(_ trusted: Bool) {
-    accessibilityRow.refresh(trusted)
-    microphoneRow.refresh(AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
+    let state = PermissionState(accessibility: trusted,
+      microphone: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
+    guard state != lastPermissions else { return }
+    lastPermissions = state
+    let rows = [accessibilityRow, microphoneRow]
+    let granted = [state.accessibility, state.microphone]
+    let footer = rows.enumerated().filter { granted[$0.offset] }.map { $0.element.confirmation }
+    let width = footer.reduce(CGFloat(0)) { $0 + $1.frame.width } + (footer.count == 2 ? 18 : 0)
+    var x = floor((430 - width) / 2)
+    var y = state.promptHeight
+    for (index, row) in rows.enumerated() {
+      row.isHidden = granted[index]
+      row.confirmation.isHidden = !granted[index]
+      if granted[index] {
+        row.confirmation.frame.origin = NSPoint(x: x, y: 51)
+        x += row.confirmation.frame.width + 18
+      } else {
+        y -= row.frame.height
+        row.frame.origin.y = y
+      }
+    }
+    prompt.isHidden = state.pending == 0
+    prompt.frame = NSRect(x: 24, y: state.footerHeight + 368, width: 382, height: state.promptHeight)
+    promptDivider.isHidden = state.pending != 2
+    divider.frame.origin.y = state.footerHeight - 2
+    settings.frame.origin.y = state.footerHeight
+    banner.frame.origin.y = state.bannerY
+
+    // Keep the title bar still as rows appear or collapse.
+    var frame = win.frame
+    let height = win.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 430, height: state.height)).height
+    frame.origin.y = frame.maxY - height
+    frame.size.height = height
+    if let visible = win.screen?.visibleFrame, frame.minY < visible.minY {
+      frame.origin.y = min(visible.minY, visible.maxY - height)
+    }
+    win.setFrame(frame, display: true)
   }
   let hint = NSTextField(labelWithString: "")
   @objc func authorizeMic() {
@@ -821,21 +890,18 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     item.menu = menu
     win.title = "VoiceGlow v\(version)"
     win.isReleasedWhenClosed = false
-    win.center()
     defaults.register(defaults: ["effect": 1, "scope": 1])
     func put(_ v: NSView, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
       v.frame = NSMakeRect(x, y, w, h)
       win.contentView?.addSubview(v)
     }
-    let banner = VoiceBanner()
-    put(banner, 24, 486, 382, 110)
+    put(banner, 24, 0, 382, 110)
     let avatar = NSImageView()
     avatar.image = authorImage
     avatar.imageScaling = .scaleProportionallyUpOrDown
     avatar.wantsLayer = true
     avatar.layer?.cornerRadius = 14
     avatar.layer?.masksToBounds = true
-    let divider = NSBox()
     divider.boxType = .separator
     put(divider, 26, 54, 378, 2)
     let author = NSTextField(labelWithString: "GONG YOUCHAI")
@@ -857,9 +923,21 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     badge.sizeToFit()
     badge.frame.origin = NSPoint(x: 22, y: 27)
     banner.addSubview(badge)
-    put(accessibilityRow, 24, 420, 382, 54)
-    put(microphoneRow, 24, 360, 382, 54)
-    updateAccess(AXIsProcessTrusted())
+    prompt.boxType = .custom
+    prompt.titlePosition = .noTitle
+    prompt.contentViewMargins = .zero
+    prompt.borderWidth = 0
+    prompt.cornerRadius = 10
+    prompt.fillColor = NSColor.systemOrange.withAlphaComponent(0.12)
+    put(prompt, 24, 0, 382, 100)
+    promptDivider.boxType = .separator
+    promptDivider.frame = NSRect(x: 12, y: 49, width: 358, height: 2)
+    prompt.contentView?.addSubview(promptDivider)
+    for row in [accessibilityRow, microphoneRow] {
+      prompt.contentView?.addSubview(row)
+      win.contentView?.addSubview(row.confirmation)
+    }
+    win.contentView?.addSubview(settings)
     if !defaults.bool(forKey: "v3") {
       defaults.set(3, forKey: "effect")
       defaults.set(true, forKey: "v3")
@@ -874,37 +952,40 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     position.selectedSegment = defaults.object(forKey: "tierPosition") as? Int ?? 3
     position.segmentDistribution = .fillEqually
     refreshPicker()
-    put(NSTextField(labelWithString: "指定输入法"), 26, 328, 82, 22)
-    put(picker, 108, 324, 298, 32)
-    put(position, 108, 182, 298, 32)
-    put(NSTextField(labelWithString: "岛的位置"), 26, 186, 80, 22)
+    func control(_ v: NSView, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
+      v.frame = NSMakeRect(x, y, w, h)
+      settings.addSubview(v)
+    }
+    control(NSTextField(labelWithString: "指定输入法"), 26, 328, 82, 22)
+    control(picker, 108, 324, 298, 32)
+    control(position, 108, 182, 298, 32)
+    control(NSTextField(labelWithString: "岛的位置"), 26, 186, 80, 22)
     for c in [effects as NSControl, scope, island, position] {
       c.target = self
       c.action = #selector(change)
     }
-    put(NSTextField(labelWithString: "焦点光效"), 26, 280, 80, 22)
-    put(effects, 108, 276, 298, 32)
-    put(NSTextField(labelWithString: "显示范围"), 26, 232, 80, 22)
-    put(scope, 108, 228, 298, 32)
-    put(island, 225, 80, 170, 26)
+    control(NSTextField(labelWithString: "焦点光效"), 26, 280, 80, 22)
+    control(effects, 108, 276, 298, 32)
+    control(NSTextField(labelWithString: "显示范围"), 26, 232, 80, 22)
+    control(scope, 108, 228, 298, 32)
+    control(island, 225, 80, 170, 26)
     hint.font = .systemFont(ofSize: 12)
     hint.textColor = .secondaryLabelColor
-    put(hint, 26, 142, 230, 22)
+    control(hint, 26, 142, 230, 22)
     probe.frame = NSMakeRect(258, 139, 149, 30)
     probe.target = self
     probe.action = #selector(testFocus)
-    win.contentView?.addSubview(probe)
+    settings.addSubview(probe)
     results.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-    put(results, 26, 112, 390, 20)
+    control(results, 26, 112, 390, 20)
     login.target = self
     login.action = #selector(toggle)
-    put(login, 24, 80, 170, 26)
+    control(login, 24, 80, 170, 26)
     status.textColor = .secondaryLabelColor
-    put(status, 26, 26, 235, 22)
-    put(NSButton(title: "预览 10 秒", target: self, action: #selector(preview)), 274, 19, 134, 36)
-    for view in win.contentView!.subviews where view !== avatar && view !== author && view !== divider {
-      view.frame.origin.y += 56
-    }
+    control(status, 26, 26, 235, 22)
+    control(NSButton(title: "预览 10 秒", target: self, action: #selector(preview)), 274, 19, 134, 36)
+    updateAccess(AXIsProcessTrusted())
+    win.center()
     let timer = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.tick() }
     RunLoop.main.add(timer, forMode: .common)
     updates.startUpdater()

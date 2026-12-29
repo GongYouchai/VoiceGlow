@@ -23,8 +23,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>VoiceGlow</string>
 <key>CFBundleIconFile</key><string>VoiceGlow.icns</string>
 <key>CFBundleName</key><string>VoiceGlow</string>
-<key>CFBundleVersion</key><string>12</string>
-<key>CFBundleShortVersionString</key><string>1.5.3</string>
+<key>CFBundleVersion</key><string>13</string>
+<key>CFBundleShortVersionString</key><string>1.5.4</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSMicrophoneUsageDescription</key><string>声波律动仅在指定输入法使用麦克风时测量音量，不保存音频。</string>
 <key>SUFeedURL</key><string>https://github.com/GongYouchai/VoiceGlow/releases/latest/download/appcast.xml</string>
