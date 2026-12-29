@@ -20,19 +20,19 @@
 
 ![彩虹边框与光标上方的拾音计时灵动岛示意图](preview.svg)
 
-## 下载 v1.5.1
+## 下载 v1.5.2
 
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
-[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.1/VoiceGlow-v1.5.1.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.1/VoiceGlow-v1.5.1.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.1/SHA256SUMS)
+[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/VoiceGlow-v1.5.2.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/VoiceGlow-v1.5.2.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.2/SHA256SUMS)
 
 1. 打开 DMG 或解压 ZIP，将 VoiceGlow 拖入「应用程序」。从 VoiceFlow 升级时，先关闭旧版的登录启动并退出旧版。首次启动会迁移光效和输入法选择。请在新版中检查登录启动和辅助功能授权。
 2. 打开 VoiceGlow。正式版使用 Developer ID 签名，应用和 DMG 均通过 Apple 公证并附带公证票据。从 v1.5 或更早版本首次升级时，macOS 可能要求重新授予辅助功能或麦克风权限。
-3. 点击菜单栏的发光窗口图标，选择「预览 10 秒」。橙点代表预览，绿点代表检测到音频输入。关闭设置窗口后，程序继续在菜单栏运行。
+3. 点击菜单栏的白底黑色声波图标，选择「预览 10 秒」。橙点代表预览，绿点代表检测到音频输入。关闭设置窗口后，程序继续在菜单栏运行。
 
 <img src="MenuBar.png" alt="VoiceGlow" width="56"> 菜单栏图标，右上角出现橙点时有新版本可用。
 
-窗口顶部显示应用图标和版本号，底部是柴犬头像与作者署名 GONG YOUCHAI。将鼠标悬停在菜单栏发光窗口图标上也能查看版本，点开菜单可选择「关于 VoiceGlow」。
+窗口顶部的彩色声波横幅显示 VoiceGlow 和版本号，底部是柴犬头像与作者署名 GONG YOUCHAI。将鼠标悬停在菜单栏白底黑色声波图标上也能查看版本，点开菜单可选择「关于 VoiceGlow」。
 
 **完整的光标和输入框跟随功能需要辅助功能权限。** 点击窗口顶部橙色提示中的「开启辅助功能…」，在系统设置中打开 VoiceGlow。授权后提示会自动变绿。
 
@@ -40,7 +40,7 @@
 
 ## 应用内更新
 
-从 VoiceFlow 或 VoiceGlow v1.4 升级需要手动安装一次。自 v1.4.1 起，VoiceGlow 默认每天检查新版。点菜单栏发光窗口图标 → **检查更新…** 可随时检查，也可取消勾选「自动检查更新」。发现新版时，按提示安装并重新启动，无需手动解压或替换应用。macOS 可能要求管理员授权，更新后请确认辅助功能是否仍然开启。
+从 VoiceFlow 或 VoiceGlow v1.4 升级需要手动安装一次。自 v1.4.1 起，VoiceGlow 默认每天检查新版。点菜单栏白底黑色声波图标 → **检查更新…** 可随时检查，也可取消勾选「自动检查更新」。发现新版时，按提示安装并重新启动，无需手动解压或替换应用。macOS 可能要求管理员授权，更新后请确认辅助功能是否仍然开启。
 
 更新使用 [Sparkle](https://sparkle-project.org/) 验证更新清单与 ZIP 的签名。请将应用放入「应用程序」后再更新。
 
@@ -52,7 +52,7 @@
 
 ## 只在听写时亮灯
 
-菜单栏发光窗口图标 → 光效设置 → 指定输入法。首次使用默认选中 21 款应用。升级保留已保存的选择，如有需要请手动勾选新增应用。
+菜单栏白底黑色声波图标 → 光效设置 → 指定输入法。首次使用默认选中 21 款应用。升级保留已保存的选择，如有需要请手动勾选新增应用。
 
 - 中文输入法包括微信、豆包、千问、搜狗、百度。请选择输入法，聊天助手不在默认名单中。
 - 独立客户端包括 Typeless、Wispr Flow、Superwhisper、Aqua Voice、Willow Voice、Monologue、VoiceInk、Handy、MacWhisper、Whispering、TypeWhisper、HyperWhisper、OpenSuperWhisper、BetterWispr、EnviousWispr、Buzz。
@@ -76,7 +76,7 @@
 
 ### VoiceGlow 权限设置
 
-点击菜单栏发光窗口图标 → **权限设置**。仅使用「声波律动」时需要另行允许麦克风访问。
+点击菜单栏白底黑色声波图标 → **权限设置**。仅使用「声波律动」时需要另行允许麦克风访问。
 
 ![VoiceGlow 权限设置窗口实拍](permissions-zh-Hans.png)
 
@@ -101,4 +101,4 @@ open build/VoiceGlow.app
 
 ## 作者与许可
 
-龚有柴 · v1.5.1 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
+龚有柴 · v1.5.2 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。

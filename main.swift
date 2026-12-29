@@ -517,6 +517,52 @@ final class Border: NSPanel {
     }
   }
 }
+// Draw at the window's backing scale so the waveform stays sharp on each display.
+final class VoiceBanner: NSView {
+  override func draw(_ dirtyRect: NSRect) {
+    let panel = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 17, yRadius: 17)
+    panel.addClip()
+    NSGradient(colors: [NSColor(srgbRed: 0.02, green: 0.06, blue: 0.14, alpha: 1),
+                        NSColor(srgbRed: 0.13, green: 0.09, blue: 0.30, alpha: 1)])?.draw(in: bounds, angle: 15)
+    let colors = [NSColor.cyan, NSColor(srgbRed: 0.32, green: 0.56, blue: 1, alpha: 1),
+                  NSColor(srgbRed: 0.71, green: 0.45, blue: 1, alpha: 1),
+                  NSColor(srgbRed: 1, green: 0.34, blue: 0.68, alpha: 1)]
+    guard let spectrum = NSGradient(colors: colors) else { return }
+    let rim = NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 16, yRadius: 16)
+    for pass in [16, 4, 1] {
+      NSGraphicsContext.saveGraphicsState()
+      let shadow = NSShadow()
+      shadow.shadowOffset = .zero
+      shadow.shadowBlurRadius = CGFloat(pass)
+      shadow.shadowColor = colors[1]
+      shadow.set()
+      rim.lineWidth = pass == 1 ? 2 : 1
+      colors[1].setStroke()
+      rim.stroke()
+      NSGraphicsContext.restoreGraphicsState()
+    }
+    let wave = NSRect(x: 190, y: 0, width: 192, height: bounds.height)
+    for (i, h) in [3,4,6,10,16,24,36,48,36,22,14,8,14,30,56,76,62,40,24,14,10,16,30,44,32,20,12,8,5,4,3].enumerated() {
+      let color = spectrum.interpolatedColor(atLocation: CGFloat(i) / 30)
+      let bar = NSRect(x: wave.minX + CGFloat(i) * 6, y: bounds.midY - CGFloat(h)/2, width: 3.5, height: CGFloat(h))
+      NSGraphicsContext.saveGraphicsState()
+      let glow = NSShadow()
+      glow.shadowOffset = .zero
+      glow.shadowColor = color
+      glow.shadowBlurRadius = 12
+      glow.set()
+      color.setFill()
+      NSBezierPath(roundedRect: bar, xRadius: 1.75, yRadius: 1.75).fill()
+      NSGraphicsContext.restoreGraphicsState()
+    }
+    let edge = NSBezierPath(rect: bounds)
+    edge.append(NSBezierPath(roundedRect: bounds.insetBy(dx: 3, dy: 3), xRadius: 15, yRadius: 15))
+    edge.windingRule = .evenOdd
+    edge.addClip()
+    spectrum.draw(in: bounds, angle: 12)
+  }
+}
+
 final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
   private lazy var updates = SPUStandardUpdaterController(
     startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self)
@@ -564,7 +610,7 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     return image
   }
   let win = NSWindow(
-    contentRect: NSMakeRect(0, 0, 430, 578), styleMask: [.titled, .closable, .miniaturizable],
+    contentRect: NSMakeRect(0, 0, 430, 630), styleMask: [.titled, .closable, .miniaturizable],
     backing: .buffered, defer: false)
   let position = NSSegmentedControl(
     labels: ["智能", "鼠标", "顶部", "三级定位"], trackingMode: .selectOne, target: nil, action: nil)
@@ -753,10 +799,8 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
       v.frame = NSMakeRect(x, y, w, h)
       win.contentView?.addSubview(v)
     }
-    let appIcon = NSImageView()
-    appIcon.image = productIcon
-    appIcon.imageScaling = .scaleProportionallyUpOrDown
-    put(appIcon, 18, 445, 64, 64)
+    let banner = VoiceBanner()
+    put(banner, 24, 450, 382, 110)
     let avatar = NSImageView()
     avatar.image = authorImage
     avatar.imageScaling = .scaleProportionallyUpOrDown
@@ -774,12 +818,17 @@ final class Glow: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate
     put(avatar, left, 13, 28, 28)
     put(author, left + 36, 18, author.frame.width, 18)
     let brand = NSTextField(labelWithString: "VoiceGlow")
-    brand.font = .systemFont(ofSize: 22, weight: .bold)
-    put(brand, 87, 464, 124, 28)
+    brand.font = .systemFont(ofSize: 29, weight: .bold)
+    brand.textColor = .white
+    brand.sizeToFit()
+    brand.frame.origin = NSPoint(x: 20, y: 50)
+    banner.addSubview(brand)
     let badge = NSTextField(labelWithString: "v\(version)")
-    badge.textColor = .secondaryLabelColor
+    badge.textColor = NSColor(srgbRed: 0.68, green: 0.83, blue: 1, alpha: 1)
     badge.font = .monospacedDigitSystemFont(ofSize: 14, weight: .medium)
-    put(badge, 212, 466, 170, 21)
+    badge.sizeToFit()
+    badge.frame.origin = NSPoint(x: 22, y: 27)
+    banner.addSubview(badge)
     accessBox.boxType = .custom
     accessBox.borderWidth = 0
     accessBox.cornerRadius = 10
