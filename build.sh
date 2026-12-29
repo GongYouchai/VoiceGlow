@@ -2,14 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 app="build/VoiceGlow.app"
-identity=${VOICEGLOW_SIGN_IDENTITY-}
-if [[ -n "${VOICEGLOW_SIGN_IDENTITY+x}" ]]; then
-  if [[ "$identity" != "Developer ID Application: "* ]] ||
-     ! security find-identity -v -p codesigning | grep -Fq "\"$identity\""; then
-    echo "Configured Developer ID Application identity unavailable" >&2
-    exit 1
-  fi
-fi
+source ./signing.sh
 version=2.11.1
 sparkle="build/Sparkle-$version"
 archive="$sparkle.tar.xz"
@@ -30,8 +23,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>VoiceGlow</string>
 <key>CFBundleIconFile</key><string>VoiceGlow.icns</string>
 <key>CFBundleName</key><string>VoiceGlow</string>
-<key>CFBundleVersion</key><string>9</string>
-<key>CFBundleShortVersionString</key><string>1.5</string>
+<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleShortVersionString</key><string>1.5.1</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSMicrophoneUsageDescription</key><string>声波律动仅在指定输入法使用麦克风时测量音量，不保存音频。</string>
 <key>SUFeedURL</key><string>https://github.com/GongYouchai/VoiceGlow/releases/latest/download/appcast.xml</string>
@@ -67,9 +60,10 @@ xcrun lipo -create build/arm64 build/x86_64 -output "$app/Contents/MacOS/VoiceGl
 if [[ -n "$identity" ]]; then
   framework="$app/Contents/Frameworks/Sparkle.framework"
   nested="$framework/Versions/B"
-  for target in "$nested"/XPCServices/*.xpc "$nested/Autoupdate" "$nested/Updater.app" "$framework" "$app"; do
+  for target in "$nested"/XPCServices/*.xpc "$nested/Autoupdate" "$nested/Updater.app" "$framework"; do
     codesign --force --options runtime --timestamp --sign "$identity" "$target"
   done
+  codesign --force --options runtime --timestamp --sign "$identity" --entitlements VoiceGlow.entitlements "$app"
 else
   codesign -fs - "$app"
 fi

@@ -20,14 +20,14 @@
 
 ![彩虹边框与光标上方的拾音计时灵动岛示意图](preview.svg)
 
-## 下载 v1.5
+## 下载 v1.5.1
 
 适用于 macOS 14.4 及以上，支持 Apple Silicon 和 Intel。
 
-[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5/VoiceGlow-v1.5.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5/VoiceGlow-v1.5.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5/SHA256SUMS)
+[下载 DMG](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.1/VoiceGlow-v1.5.1.dmg) · [下载 ZIP](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.1/VoiceGlow-v1.5.1.zip) · [校验值](https://github.com/GongYouchai/VoiceGlow/releases/download/v1.5.1/SHA256SUMS)
 
 1. 打开 DMG 或解压 ZIP，将 VoiceGlow 拖入「应用程序」。从 VoiceFlow 升级时，先关闭旧版的登录启动并退出旧版。首次启动会迁移光效和输入法选择。请在新版中检查登录启动和辅助功能授权。
-2. 打开 VoiceGlow。此版本仅有本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核对来源和校验值，确认信任后在「系统设置 → 隐私与安全性」中选择「仍要打开」。也可从源码构建。
+2. 打开 VoiceGlow。正式版使用 Developer ID 签名，应用和 DMG 均通过 Apple 公证并附带公证票据。从 v1.5 或更早版本首次升级时，macOS 可能要求重新授予辅助功能或麦克风权限。
 3. 点击菜单栏的发光窗口图标，选择「预览 10 秒」。橙点代表预览，绿点代表检测到音频输入。关闭设置窗口后，程序继续在菜单栏运行。
 
 <img src="MenuBar.png" alt="VoiceGlow" width="56"> 菜单栏图标，右上角出现橙点时有新版本可用。
@@ -86,7 +86,7 @@
 
 ## 从源码构建
 
-当前版本采用临时签名。更新后，macOS 可能要求重新授予辅助功能或麦克风权限。Sparkle 签名用于验证下载包，无法替代应用身份签名。发布构建可将 `VOICEGLOW_SIGN_IDENTITY` 设为 Developer ID Application 证书的完整名称，并在后续版本中保持开发团队和应用标识一致。公证需单独完成。
+本地构建默认使用临时签名。正式发布时，将 `VOICEGLOW_SIGN_IDENTITY` 设为 Developer ID Application 证书的完整名称，并保持开发团队与应用标识一致。使用 `notarytool store-credentials` 在钥匙串中配置公证凭据，默认名称为 `VoiceGlow`，可通过 `VOICEGLOW_NOTARY_PROFILE` 指定其他名称。`./package.sh` 会公证正式签名的应用和 DMG，并附加公证票据。
 
 首次构建会下载并核对 Sparkle 2.11.1 的 SHA-256。安装 Xcode Command Line Tools 后，在仓库根目录运行以下命令。
 
@@ -101,4 +101,4 @@ open build/VoiceGlow.app
 
 ## 作者与许可
 
-龚有柴 · v1.5 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
+龚有柴 · v1.5.1 采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，排除 Anthropic 及条款所列相关方。源码公开，不属于 OSI 定义的开源软件。[v1.0](https://github.com/GongYouchai/VoiceGlow/tree/v1.0) 仍适用原 MIT 许可。
